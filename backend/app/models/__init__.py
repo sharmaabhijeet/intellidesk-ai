@@ -1,5 +1,6 @@
 from app.models.membership import Membership
 from app.models.organization import Organization
 from app.models.user import User
+from app.models.document import Document
 
-__all__ = ["User", "Organization", "Membership"]
+__all__ = ["User", "Organization", "Membership", "Document"]
