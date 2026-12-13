@@ -1,13 +1,23 @@
+import re
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.v1.dependencies import get_current_user
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.session import get_db
+from app.models.membership import Membership
+from app.models.organization import Organization
 from app.models.user import User
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+def make_workspace_slug(name: str) -> str:
+    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "workspace"
+    return f"{base[:80]}-{uuid.uuid4().hex[:8]}"
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
@@ -24,9 +34,20 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         full_name=payload.full_name.strip(),
         hashed_password=hash_password(payload.password),
     )
+    organization = Organization(
+        name=f"{payload.full_name.strip()}'s Workspace",
+        slug=make_workspace_slug(payload.full_name),
+    )
     db.add(user)
-    db.commit()
-    db.refresh(user)
+    db.add(organization)
+    db.flush()
+    db.add(Membership(user_id=user.id, organization_id=organization.id, role="owner"))
+    try:
+        db.commit()
+        db.refresh(user)
+    except Exception:
+        db.rollback()
+        raise
 
     return TokenResponse(
         access_token=create_access_token(str(user.id)),
@@ -51,7 +72,10 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             headers={"WWW-Authenticate": "Bearer"},
         )
     if not user.is_active:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This account is inactive")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This account is inactive",
+        )
 
     return TokenResponse(
         access_token=create_access_token(str(user.id)),
