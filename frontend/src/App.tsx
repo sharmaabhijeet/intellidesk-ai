@@ -1,111 +1,142 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen,
-  Check, ChevronDown, CircleHelp, Clock3, FileText, FolderOpen, LayoutDashboard,
-  MessageSquare, MoreHorizontal, Plus, Search, Settings2, Sparkles, UploadCloud,
-  Users, Zap, Eye, EyeOff, LockKeyhole, Mail, UserRound,
+  Activity, ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen,
+  Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
+  Command, CreditCard, File, FileText, Filter, FolderOpen, Globe2, LayoutDashboard,
+  LockKeyhole, LogOut, Mail, MessageSquare, MoreHorizontal, Plus, Search, Send,
+  Settings, ShieldCheck, Sparkles, UploadCloud, Users, WandSparkles, X, Zap,
+  BarChart3, Bot, SlidersHorizontal, UserRound, Trash2, Download, ExternalLink,
 } from 'lucide-react'
-
-const nav = [
-  { label: 'Overview', icon: LayoutDashboard, active: true },
-  { label: 'AI assistant', icon: MessageSquare, badge: 'New' },
-  { label: 'Knowledge base', icon: BookOpen },
-  { label: 'Documents', icon: FolderOpen },
-]
-const management = [
-  { label: 'Team members', icon: Users },
-  { label: 'Usage & analytics', icon: Activity },
-]
-const documents = [
-  { name: 'Employee_Handbook_2026.pdf', type: 'PDF', size: '2.4 MB', updated: '2 hours ago', status: 'Indexed', color: 'rose' },
-  { name: 'Product_Documentation.pdf', type: 'PDF', size: '5.8 MB', updated: 'Yesterday', status: 'Indexed', color: 'blue' },
-  { name: 'Refund_and_Return_Policy.docx', type: 'DOCX', size: '840 KB', updated: 'Yesterday', status: 'Processing', color: 'violet' },
-]
-const questions = [
-  'What is our refund policy for annual plans?',
-  'Summarize the employee leave policy',
-  'How do I onboard a new team member?',
-]
 
 type AuthUser = { id: string; email: string; full_name: string; is_active: boolean }
 type Workspace = { id: string; name: string; slug: string; role: string }
-
-function getInitials(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('') || 'U'
-}
-
-function Dashboard({ user, workspace, onLogout }: { user: AuthUser; workspace: Workspace | null; onLogout: () => void }) {
-  return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <a className="brand" href="#"><span className="brand-mark"><Sparkles size={19} /></span><span>intellidesk<span className="brand-ai">.ai</span></span></a>
-        <button className="workspace-switch"><span className="workspace-avatar">A</span><span className="workspace-copy"><b>{workspace?.name || 'Loading workspace...'}</b><small>{workspace?.role || 'Workspace member'}</small></span><ChevronDown size={15} /></button>
-        <div className="nav-label">WORKSPACE</div>
-        <nav>{nav.map(({ label, icon: Icon, active, badge }) => <a key={label} className={active ? 'nav-item active' : 'nav-item'} href="#"><Icon size={18}/><span>{label}</span>{badge && <span className="nav-badge">{badge}</span>}</a>)}</nav>
-        <div className="nav-label management-label">MANAGE</div>
-        <nav>{management.map(({ label, icon: Icon }) => <a key={label} className="nav-item" href="#"><Icon size={18}/><span>{label}</span></a>)}</nav>
-        <div className="sidebar-bottom">
-          <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Explore our quick guides to get the most out of IntelliDesk.</p><a href="#">View help center <ArrowRight size={13}/></a></div>
-          <a className="nav-item" href="#"><Settings2 size={18}/><span>Settings</span></a>
-          <div className="profile-row"><div className="profile-avatar">{getInitials(user.full_name)}</div><div className="profile-copy"><b>{user.full_name}</b><small>{user.email}</small></div><MoreHorizontal size={18}/></div>
-        </div>
-      </aside>
-
-      <main className="main-content">
-        <header className="topbar">
-          <div className="breadcrumbs">Workspace <span>/</span> <b>Overview</b></div>
-          <div className="top-actions"><button className="search-button"><Search size={16}/><span>Search anything...</span><kbd>⌘ K</kbd></button><button className="icon-button notification"><Bell size={18}/><i/></button><div className="top-avatar">{getInitials(user.full_name)}</div></div>
-        </header>
-
-        <div className="page-wrap">
-          <section className="welcome-row">
-            <div><div className="eyebrow"><span className="live-dot"/> YOUR WORKSPACE AT A GLANCE</div><h1>Welcome, {user.full_name.split(' ')[0]} <span>✦</span></h1><p>Here's what's happening with your team's knowledge today.</p></div>
-            <button className="primary-button"><Plus size={17}/> Add documents</button>
-          </section>
-
-          <section className="stats-grid">
-            <article className="stat-card"><div className="stat-top"><span>Total documents</span><span className="stat-icon purple"><FileText size={18}/></span></div><div className="stat-number">128</div><div className="stat-foot"><span className="trend positive"><ArrowUpRight size={14}/> 12.8%</span><span>vs. last month</span></div></article>
-            <article className="stat-card"><div className="stat-top"><span>AI conversations</span><span className="stat-icon blue"><MessageSquare size={18}/></span></div><div className="stat-number">1,284</div><div className="stat-foot"><span className="trend positive"><ArrowUpRight size={14}/> 18.2%</span><span>vs. last month</span></div></article>
-            <article className="stat-card"><div className="stat-top"><span>Questions answered</span><span className="stat-icon green"><Check size={18}/></span></div><div className="stat-number">3,642</div><div className="stat-foot"><span className="trend positive"><ArrowUpRight size={14}/> 8.4%</span><span>vs. last month</span></div></article>
-            <article className="stat-card"><div className="stat-top"><span>Knowledge coverage</span><span className="stat-icon amber"><Zap size={18}/></span></div><div className="stat-number">94.6<span className="percent">%</span></div><div className="stat-foot"><span className="trend positive"><ArrowUpRight size={14}/> 2.4%</span><span>vs. last month</span></div></article>
-          </section>
-
-          <section className="content-grid">
-            <article className="panel assistant-panel">
-              <div className="panel-heading"><div><div className="panel-kicker"><Sparkles size={14}/> AI POWERED</div><h2>Ask your knowledge base</h2><p>Get instant answers from your team's documents.</p></div><span className="online-pill"><i/> AI ready</span></div>
-              <div className="prompt-box"><textarea placeholder="Ask anything about your workspace..." rows={3}/><div className="prompt-bottom"><span><BookOpen size={14}/> Searching 128 documents</span><button aria-label="Send question"><ArrowUpRight size={17}/></button></div></div>
-              <div className="suggestions-label">TRY ASKING</div>
-              <div className="suggestion-list">{questions.map(q => <button key={q} className="suggestion">{q}<ArrowUpRight size={14}/></button>)}</div>
-            </article>
-            <article className="panel activity-panel">
-              <div className="panel-title-row"><div><h2>Recent activity</h2><p>Latest updates across your workspace</p></div><button className="text-button">View all <ArrowRight size={14}/></button></div>
-              <div className="activity-list">
-                <div className="activity-item"><span className="activity-icon purple"><UploadCloud size={16}/></span><div><b>New document uploaded</b><p>Employee Handbook 2026</p><small>Alex Smith · 2 hours ago</small></div></div>
-                <div className="activity-item"><span className="activity-icon blue"><MessageSquare size={16}/></span><div><b>AI conversation started</b><p>Refund policy clarification</p><small>Sarah Johnson · 4 hours ago</small></div></div>
-                <div className="activity-item"><span className="activity-icon green"><Check size={16}/></span><div><b>Document indexed</b><p>Product Documentation</p><small>System · Yesterday</small></div></div>
-              </div>
-            </article>
-          </section>
-
-          <section className="panel documents-panel">
-            <div className="panel-title-row"><div><h2>Recently added documents</h2><p>Keep track of your team's knowledge sources.</p></div><button className="text-button">All documents <ArrowRight size={14}/></button></div>
-            <div className="table-wrap"><table><thead><tr><th>DOCUMENT</th><th>SIZE</th><th>LAST UPDATED</th><th>STATUS</th><th/></tr></thead><tbody>{documents.map(doc => <tr key={doc.name}><td><div className="file-cell"><span className={'file-icon '+doc.color}><FileText size={17}/></span><span><b>{doc.name}</b><small>{doc.type} document</small></span></div></td><td>{doc.size}</td><td><span className="updated-cell"><Clock3 size={14}/>{doc.updated}</span></td><td><span className={doc.status === 'Indexed' ? 'status indexed' : 'status processing'}><i/>{doc.status}</span></td><td><button className="more-button" aria-label="More options"><MoreHorizontal size={18}/></button></td></tr>)}</tbody></table></div>
-          </section>
-
-          <section className="bottom-banner"><div className="banner-icon"><Sparkles size={20}/></div><div><b>Your knowledge base is getting smarter.</b><p>Add more documents to help your AI assistant give even better answers.</p></div><button className="banner-button">Upload documents <ArrowRight size={15}/></button></section>
-          <footer>© 2026 IntelliDesk AI <span>Built for teams that know more, together.</span></footer>
-        </div>
-      </main>
-    </div>
-  )
-}
-
-
-type AuthResponse = { access_token: string; token_type: string; user: AuthUser }
+type PageKey = 'Overview' | 'AI assistant' | 'Knowledge base' | 'Documents' | 'Team members' | 'Usage & analytics' | 'Settings'
+type Doc = { name: string; type: string; size: string; updated: string; status: 'Indexed' | 'Processing' | 'Failed'; color: string }
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+const navigation = [
+  { group: 'WORKSPACE', items: [{ label: 'Overview' as PageKey, icon: LayoutDashboard }, { label: 'AI assistant' as PageKey, icon: MessageSquare, badge: 'NEW' }, { label: 'Knowledge base' as PageKey, icon: BookOpen }, { label: 'Documents' as PageKey, icon: FolderOpen }] },
+  { group: 'MANAGE', items: [{ label: 'Team members' as PageKey, icon: Users }, { label: 'Usage & analytics' as PageKey, icon: BarChart3 }, { label: 'Settings' as PageKey, icon: Settings }] },
+]
+const initialDocs: Doc[] = [
+  { name: 'Employee_Handbook_2026.pdf', type: 'PDF', size: '2.4 MB', updated: '2 hours ago', status: 'Indexed', color: 'rose' },
+  { name: 'Product_Documentation.pdf', type: 'PDF', size: '5.8 MB', updated: 'Yesterday', status: 'Indexed', color: 'blue' },
+  { name: 'Refund_and_Return_Policy.docx', type: 'DOCX', size: '840 KB', updated: 'Yesterday', status: 'Processing', color: 'violet' },
+  { name: 'Brand_Guidelines.pdf', type: 'PDF', size: '1.2 MB', updated: 'Dec 10, 2026', status: 'Indexed', color: 'amber' },
+]
+const questions = ['What is our refund policy for annual plans?', 'Summarize the employee leave policy', 'How do I onboard a new team member?']
 
-function App() {
+function initials(name: string) { return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || 'U' }
+function Button({ children, variant = 'secondary', onClick, disabled = false }: { children: ReactNode; variant?: 'primary' | 'secondary' | 'ghost'; onClick?: () => void; disabled?: boolean }) {
+  return <button className={'ui-button ' + variant} onClick={onClick} disabled={disabled}>{children}</button>
+}
+function PageHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description: string; action?: ReactNode }) {
+  return <div className="page-heading"><div>{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1><p>{description}</p></div>{action && <div className="page-heading-action">{action}</div>}</div>
+}
+function StatCard({ label, value, change, icon: Icon, tone }: { label: string; value: string; change: string; icon: typeof FileText; tone: string }) {
+  return <article className="stat-card"><div className="stat-top"><span>{label}</span><span className={'stat-icon ' + tone}><Icon size={18}/></span></div><div className="stat-number">{value}</div><div className="stat-foot"><span className="trend positive"><ArrowUpRight size={13}/>{change}</span><span>vs. last month</span></div></article>
+}
+function Panel({ children, className = '' }: { children: ReactNode; className?: string }) { return <section className={'panel ' + className}>{children}</section> }
+function EmptyState({ icon: Icon, title, description, action }: { icon: typeof FileText; title: string; description: string; action?: ReactNode }) {
+  return <div className="empty-state"><div className="empty-icon"><Icon size={23}/></div><h3>{title}</h3><p>{description}</p>{action}</div>
+}
+function Modal({ title, description, onClose, children }: { title: string; description: string; onClose: () => void; children: ReactNode }) {
+  return <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}><section className="modal-card"><div className="modal-heading"><div><h2>{title}</h2><p>{description}</p></div><button className="icon-action" onClick={onClose}><X size={18}/></button></div>{children}</section></div>
+}
+
+function DocumentsTable({ docs, onSelect }: { docs: Doc[]; onSelect: (doc: Doc) => void }) {
+  return <div className="table-scroll"><table className="data-table"><thead><tr><th>DOCUMENT</th><th>SIZE</th><th>LAST UPDATED</th><th>STATUS</th><th/></tr></thead><tbody>{docs.map(doc => <tr key={doc.name}><td><button className="doc-name-cell" onClick={() => onSelect(doc)}><span className={'file-icon ' + doc.color}><FileText size={17}/></span><span><b>{doc.name}</b><small>{doc.type} document</small></span></button></td><td>{doc.size}</td><td>{doc.updated}</td><td><span className={'status ' + doc.status.toLowerCase()}><i/>{doc.status}</span></td><td><button className="icon-action" onClick={() => onSelect(doc)} aria-label="Document details"><MoreHorizontal size={18}/></button></td></tr>)}</tbody></table></div>
+}
+
+function OverviewPage({ user, docs, onNavigate, onUpload, onAsk }: { user: AuthUser; docs: Doc[]; onNavigate: (page: PageKey) => void; onUpload: () => void; onAsk: (q: string) => void }) {
+  return <>
+    <PageHeader eyebrow="YOUR WORKSPACE AT A GLANCE" title={'Welcome back, ' + user.full_name.split(' ')[0]} description="Here's what's happening across your team's knowledge." action={<Button variant="primary" onClick={onUpload}><Plus size={16}/> Add documents</Button>}/>
+    <div className="stats-grid"><StatCard label="Total documents" value={String(docs.length)} change="12.8%" icon={FileText} tone="purple"/><StatCard label="AI conversations" value="1,284" change="18.2%" icon={MessageSquare} tone="blue"/><StatCard label="Questions answered" value="3,642" change="8.4%" icon={CheckCircle2} tone="green"/><StatCard label="Knowledge coverage" value="94.6%" change="2.4%" icon={Zap} tone="amber"/></div>
+    <div className="overview-grid">
+      <Panel className="assistant-panel"><div className="panel-heading"><div><div className="panel-kicker"><Sparkles size={14}/> AI POWERED</div><h2>Ask your knowledge base</h2><p>Get instant answers from your team's documents.</p></div><span className="online-pill"><i/> AI ready</span></div><div className="prompt-box"><textarea placeholder="Ask anything about your workspace..." rows={3} id="overview-question"/><div className="prompt-bottom"><span><BookOpen size={14}/> Grounded in your knowledge base</span><Button variant="primary" onClick={() => { const el = document.getElementById('overview-question') as HTMLTextAreaElement | null; onAsk(el?.value || '') }}><Send size={15}/></Button></div></div><div className="suggestions-label">TRY ASKING</div><div className="suggestion-list">{questions.map(q => <button className="suggestion" key={q} onClick={() => onAsk(q)}>{q}<ArrowUpRight size={13}/></button>)}</div></Panel>
+      <Panel><div className="panel-title-row"><div><h2>Recent activity</h2><p>Latest updates across your workspace</p></div><button className="text-button" onClick={() => onNavigate('Documents')}>View all <ArrowRight size={14}/></button></div><div className="activity-list"><ActivityItem icon={UploadCloud} tone="purple" title="Workspace is ready" detail="Your knowledge hub has been created" time="Just now"/><ActivityItem icon={MessageSquare} tone="blue" title="AI assistant is ready" detail="Start by asking a question" time="Today"/><ActivityItem icon={Check} tone="green" title="Authentication complete" detail="Your account is connected" time="Today"/></div></Panel>
+    </div>
+    <Panel className="documents-panel"><div className="panel-title-row"><div><h2>Recently added documents</h2><p>Your latest knowledge sources</p></div><button className="text-button" onClick={() => onNavigate('Documents')}>All documents <ArrowRight size={14}/></button></div><DocumentsTable docs={docs.slice(0, 4)} onSelect={() => onNavigate('Documents')}/></Panel>
+    <div className="bottom-banner"><div className="banner-icon"><Sparkles size={20}/></div><div><b>Your knowledge base is ready to grow.</b><p>Upload your team's documents to prepare your AI assistant.</p></div><Button onClick={onUpload}>Upload documents <ArrowRight size={14}/></Button></div>
+  </>
+}
+function ActivityItem({ icon: Icon, tone, title, detail, time }: { icon: typeof FileText; tone: string; title: string; detail: string; time: string }) {
+  return <div className="activity-item"><span className={'activity-icon ' + tone}><Icon size={16}/></span><div><b>{title}</b><p>{detail}</p><small>{time}</small></div></div>
+}
+function AssistantPage({ onAsk }: { onAsk: (q: string) => void }) {
+  const [question, setQuestion] = useState('')
+  return <><PageHeader eyebrow="INTELLIGENT SEARCH" title="AI assistant" description="Ask questions and get answers grounded in your team's knowledge." action={<span className="online-pill"><i/> Assistant ready</span>}/><div className="assistant-layout"><Panel className="chat-panel"><div className="chat-top"><div className="chat-avatar"><Sparkles size={18}/></div><div><b>IntelliDesk assistant</b><small>Answers based on your workspace knowledge</small></div><span className="online-pill"><i/> Online</span></div><div className="chat-empty"><div className="chat-orb"><WandSparkles size={27}/></div><h2>What would you like to know?</h2><p>Ask a question about your documents, policies, or processes. Your answers will include source references.</p><div className="chat-suggestions">{questions.map(q => <button key={q} onClick={() => { setQuestion(q); onAsk(q) }}>{q}<ArrowUpRight size={14}/></button>)}</div></div><form className="chat-composer" onSubmit={e => { e.preventDefault(); onAsk(question); setQuestion('') }}><textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask a question about your workspace..." rows={2}/><div><span><LockKeyhole size={12}/> Your workspace data stays private</span><Button variant="primary" disabled={!question.trim()}><Send size={15}/> Send</Button></div></form></Panel><Panel className="chat-side"><h3>Conversation history</h3><p className="muted">Your recent conversations will appear here.</p><EmptyState icon={MessageSquare} title="No conversations yet" description="Start a conversation to see it listed here."/></Panel></div></>
+}
+function KnowledgePage({ docs, onNavigate, onUpload }: { docs: Doc[]; onNavigate: (p: PageKey) => void; onUpload: () => void }) {
+  return <><PageHeader eyebrow="ORGANIZE YOUR COMPANY KNOWLEDGE" title="Knowledge base" description="Manage the information your AI assistant can use to answer questions." action={<Button variant="primary" onClick={onUpload}><Plus size={16}/> Add source</Button>}/><div className="knowledge-cards"><div className="knowledge-card"><span className="knowledge-icon purple"><FolderOpen size={20}/></span><div><b>All knowledge</b><strong>{docs.length}</strong><small>Documents and sources</small></div><ArrowRight size={16}/></div><div className="knowledge-card"><span className="knowledge-icon blue"><FileText size={20}/></span><div><b>Indexed content</b><strong>{docs.filter(d => d.status === 'Indexed').length}</strong><small>Ready for AI search</small></div><ArrowRight size={16}/></div><div className="knowledge-card"><span className="knowledge-icon amber"><Clock3 size={20}/></span><div><b>Processing</b><strong>{docs.filter(d => d.status === 'Processing').length}</strong><small>Being prepared</small></div><ArrowRight size={16}/></div></div><Panel><div className="panel-title-row"><div><h2>Knowledge sources</h2><p>Browse all content connected to your workspace.</p></div><Button onClick={() => onNavigate('Documents')}>Manage documents <ArrowRight size={14}/></Button></div><DocumentsTable docs={docs} onSelect={() => onNavigate('Documents')}/></Panel><Panel className="knowledge-tip"><div className="tip-icon"><Sparkles size={19}/></div><div><b>Build a better knowledge base</b><p>Use clear, current documents with descriptive titles. Your assistant can only answer from content that has been added and indexed.</p></div></Panel></>
+}
+function DocumentsPage({ docs, onUpload, onSelect }: { docs: Doc[]; onUpload: () => void; onSelect: (d: Doc) => void }) {
+  const [filter, setFilter] = useState('All')
+  const [query, setQuery] = useState('')
+  const visible = docs.filter(d => (filter === 'All' || d.status === filter) && d.name.toLowerCase().includes(query.toLowerCase()))
+  return <><PageHeader eyebrow="CONTENT LIBRARY" title="Documents" description="Upload, organize, and monitor the files in your knowledge base." action={<Button variant="primary" onClick={onUpload}><UploadCloud size={16}/> Upload documents</Button>}/><div className="document-summary"><div><span>Total files</span><b>{docs.length}</b></div><div><span>Indexed</span><b>{docs.filter(d => d.status === 'Indexed').length}</b></div><div><span>Processing</span><b>{docs.filter(d => d.status === 'Processing').length}</b></div><div><span>Failed</span><b>{docs.filter(d => d.status === 'Failed').length}</b></div></div><Panel><div className="toolbar"><div className="inline-search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search documents..."/></div><div className="toolbar-actions"><div className="filter-control"><Filter size={14}/><select value={filter} onChange={e => setFilter(e.target.value)}><option>All</option><option>Indexed</option><option>Processing</option><option>Failed</option></select></div><Button><SlidersHorizontal size={15}/> Filters</Button></div></div>{visible.length ? <DocumentsTable docs={visible} onSelect={onSelect}/> : <EmptyState icon={FileText} title="No documents found" description="Try changing your search or status filter."/>}</Panel><div className="upload-guidance"><div><ShieldCheck size={18}/><span><b>Supported formats</b><small>PDF, DOCX and TXT · Maximum 20 MB per file (demo UI)</small></span></div><span>Secure workspace storage</span></div></>
+}
+function TeamPage({ user }: { user: AuthUser }) {
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [invites, setInvites] = useState<string[]>([])
+  return <><PageHeader eyebrow="COLLABORATION" title="Team members" description="Manage who can access your workspace and collaborate on company knowledge." action={<Button variant="primary" onClick={() => setInviteOpen(true)}><Plus size={16}/> Invite member</Button>}/><div className="team-summary"><div><Users size={18}/><span><b>{1 + invites.length} members</b><small>Workspace seats in use</small></span></div><div><ShieldCheck size={18}/><span><b>Role-based access</b><small>Owners and members</small></span></div></div><Panel><div className="panel-title-row"><div><h2>Workspace members</h2><p>People who can access this workspace.</p></div><span className="count-pill">{1 + invites.length} total</span></div><div className="member-row"><div className="member-avatar">{initials(user.full_name)}</div><div className="member-info"><b>{user.full_name}</b><small>{user.email}</small></div><span className="role-pill">Owner</span><span className="member-state"><i/> Active</span></div>{invites.map(email => <div className="member-row" key={email}><div className="member-avatar pending"><Mail size={16}/></div><div className="member-info"><b>{email}</b><small>Invitation sent</small></div><span className="role-pill">Member</span><span className="pending-pill">Pending</span></div>)}</Panel>{inviteOpen && <Modal title="Invite a teammate" description="Invite someone to collaborate in this workspace." onClose={() => setInviteOpen(false)}><form className="modal-form" onSubmit={e => { e.preventDefault(); if (inviteEmail.trim()) setInvites(old => [...old, inviteEmail.trim()]); setInviteEmail(''); setInviteOpen(false) }}><label>Email address<input type="email" required placeholder="teammate@company.com" value={inviteEmail} onChange={e => setInviteEmail(e.target.value)}/></label><label>Role<select><option>Member</option><option>Admin</option></select></label><div className="modal-actions"><Button onClick={() => setInviteOpen(false)}>Cancel</Button><Button variant="primary">Send invitation <ArrowRight size={15}/></Button></div></form><p className="demo-note">Invitation is a UI demonstration; email delivery will be connected in a later backend phase.</p></Modal>}</>
+}
+function AnalyticsPage() {
+  const bars = [34, 52, 44, 68, 58, 78, 62, 88, 70, 96, 76, 84]
+  return <><PageHeader eyebrow="WORKSPACE PERFORMANCE" title="Usage & analytics" description="Understand how your team is using its knowledge workspace." action={<Button><Download size={15}/> Export report</Button>}/><div className="stats-grid"><StatCard label="Questions this month" value="3,642" change="18.2%" icon={MessageSquare} tone="purple"/><StatCard label="Active users" value="24" change="8.1%" icon={Users} tone="blue"/><StatCard label="Answer success" value="94.6%" change="2.4%" icon={CheckCircle2} tone="green"/><StatCard label="Avg. response time" value="2.4s" change="12.5%" icon={Zap} tone="amber"/></div><div className="analytics-grid"><Panel><div className="panel-title-row"><div><h2>Questions over time</h2><p>Monthly question volume · Demo data</p></div><select className="period-select"><option>Last 12 months</option><option>Last 30 days</option></select></div><div className="bar-chart">{bars.map((height, i) => <div className="bar-column" key={i}><div className="bar" style={{ height: height + '%' }}/><small>{['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i]}</small></div>)}</div></Panel><Panel><h2>Knowledge coverage</h2><p className="muted">How often questions receive a relevant answer.</p><div className="coverage-ring"><div><b>94.6%</b><small>Coverage</small></div></div><div className="legend-row"><span><i className="legend-dot success"/> Answered confidently</span><b>94.6%</b></div><div className="legend-row"><span><i className="legend-dot muted-dot"/> Needs more context</span><b>5.4%</b></div></Panel></div><div className="demo-banner"><Activity size={16}/> Analytics values are illustrative demo data until usage tracking is connected.</div></>
+}
+function SettingsPage({ user, workspace, onLogout }: { user: AuthUser; workspace: Workspace | null; onLogout: () => void }) {
+  const [tab, setTab] = useState('General')
+  return <><PageHeader eyebrow="PREFERENCES" title="Settings" description="Manage your personal profile and workspace preferences."/><div className="settings-layout"><nav className="settings-nav">{['General','Profile','Security','Notifications'].map(item => <button className={tab === item ? 'selected' : ''} key={item} onClick={() => setTab(item)}>{item}</button>)}</nav><Panel className="settings-panel"><div className="panel-title-row"><div><h2>{tab} settings</h2><p>Update your {tab.toLowerCase()} preferences.</p></div></div>{tab === 'General' && <div className="settings-fields"><label>Workspace name<input value={workspace?.name || 'Your workspace'} readOnly/></label><label>Workspace URL<input value={workspace?.slug || ''} readOnly/></label><label>Language<select defaultValue="English"><option>English</option><option>Hindi</option></select></label><label>Time zone<select defaultValue="Asia/Kolkata"><option value="Asia/Kolkata">India Standard Time (IST)</option><option>UTC</option></select></label></div>}{tab === 'Profile' && <div className="profile-settings"><div className="member-avatar large">{initials(user.full_name)}</div><div><b>{user.full_name}</b><p>{user.email}</p><span className="role-pill">{user.is_active ? 'Active account' : 'Inactive'}</span></div></div>}{tab === 'Security' && <div className="security-card"><ShieldCheck size={23}/><div><b>Account security</b><p>Your account is protected with password hashing and JWT-based authentication.</p><small>Session token is stored in this browser for this development build.</small></div></div>}{tab === 'Notifications' && <div className="notification-settings"><label><span><b>Product updates</b><small>News about IntelliDesk features.</small></span><input type="checkbox" defaultChecked/></label><label><span><b>Document processing</b><small>Updates when files finish processing.</small></span><input type="checkbox" defaultChecked/></label><label><span><b>Team activity</b><small>Invitations and member changes.</small></span><input type="checkbox"/></label></div>}<div className="settings-footer"><Button variant="primary" onClick={() => { if (tab === 'Security') onLogout() }}> {tab === 'Security' ? <><LogOut size={15}/> Sign out</> : 'Save preferences'}</Button></div></Panel></div></>
+}
+
+function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Workspace | null; onLogout: () => void }) {
+  const [page, setPage] = useState<PageKey>('Overview')
+  const [docs, setDocs] = useState<Doc[]>(initialDocs)
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [selectedDoc, setSelectedDoc] = useState<Doc | null>(null)
+  const [toast, setToast] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [mobileNav, setMobileNav] = useState(false)
+  const [chatQuestion, setChatQuestion] = useState('')
+  const [uploadName, setUploadName] = useState('')
+  const currentPage = page
+  const allItems = useMemo(() => navigation.flatMap(g => g.items), [])
+  function notify(message: string) { setToast(message); window.setTimeout(() => setToast(''), 2800) }
+  function navigate(next: PageKey) { setPage(next); setMobileNav(false) }
+  function openAssistant(q: string) { setChatQuestion(q); setPage('AI assistant'); notify('Assistant interface is ready. Connect the AI service to receive answers.') }
+  function renderPage() {
+    switch (page) {
+      case 'Overview': return <OverviewPage user={user} docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)} onAsk={openAssistant}/>
+      case 'AI assistant': return <AssistantPage onAsk={q => { setChatQuestion(q); notify('AI responses will be enabled in the RAG integration phase.') }}/>
+      case 'Knowledge base': return <KnowledgePage docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)}/>
+      case 'Documents': return <DocumentsPage docs={docs} onUpload={() => setUploadOpen(true)} onSelect={setSelectedDoc}/>
+      case 'Team members': return <TeamPage user={user}/>
+      case 'Usage & analytics': return <AnalyticsPage/>
+      case 'Settings': return <SettingsPage user={user} workspace={workspace} onLogout={onLogout}/>
+    }
+  }
+  return <div className="product-shell">
+    <aside className={'sidebar ' + (mobileNav ? 'mobile-open' : '')}>
+      <a className="brand" href="#" onClick={e => { e.preventDefault(); navigate('Overview') }}><span className="brand-mark"><Sparkles size={19}/></span><span>intellidesk<span className="brand-ai">.ai</span></span></a>
+      <button className="workspace-switch"><span className="workspace-avatar">{initials(workspace?.name || user.full_name)}</span><span className="workspace-copy"><b>{workspace?.name || 'My workspace'}</b><small>{workspace?.role || 'Workspace member'}</small></span><ChevronDown size={15}/></button>
+      {navigation.map(group => <div key={group.group}><div className="nav-label">{group.group}</div><nav>{group.items.map(({ label, icon: Icon, badge }) => <button key={label} className={'nav-item ' + (page === label ? 'active' : '')} onClick={() => navigate(label)}><Icon size={18}/><span>{label}</span>{badge && <span className="nav-badge">{badge}</span>}</button>)}</nav></div>)}
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Explore quick guides to get the most out of IntelliDesk.</p><button onClick={() => notify('Help center coming soon')}>View help center <ArrowRight size={13}/></button></div><div className="profile-row"><div className="profile-avatar">{initials(user.full_name)}</div><div className="profile-copy"><b>{user.full_name}</b><small>{user.email}</small></div><button className="icon-action" onClick={onLogout} title="Sign out"><LogOut size={16}/></button></div></div>
+    </aside>
+    {mobileNav && <button className="mobile-scrim" onClick={() => setMobileNav(false)} aria-label="Close navigation"/>}
+    <main className="main-content"><header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={() => setMobileNav(!mobileNav)}><Command size={18}/></button><div className="breadcrumbs">{workspace?.name || 'Workspace'} <span>/</span> <b>{currentPage}</b></div></div><div className="top-actions"><button className="search-button" onClick={() => setSearchOpen(true)}><Search size={16}/><span>Search anything...</span><kbd>⌘ K</kbd></button><button className="icon-button notification" onClick={() => notify('You are all caught up')}><Bell size={18}/><i/></button><div className="top-avatar">{initials(user.full_name)}</div></div></header>
+      <div className="page-wrap">{renderPage()}<footer>© 2026 IntelliDesk AI <span>Built for teams that know more, together.</span></footer></div>
+    </main>
+    {uploadOpen && <Modal title="Upload documents" description="Add files to your workspace knowledge base." onClose={() => setUploadOpen(false)}><div className="upload-dropzone"><UploadCloud size={28}/><b>Choose files to upload</b><p>PDF, DOCX or TXT · Up to 20 MB each</p><input type="text" value={uploadName} onChange={e => setUploadName(e.target.value)} placeholder="Demo file name, e.g. company-policy.pdf"/><Button variant="primary" disabled={!uploadName.trim()} onClick={() => { const name = uploadName.trim(); const ext = name.split('.').pop()?.toUpperCase() || 'FILE'; setDocs(old => [{ name, type: ext, size: '—', updated: 'Just now', status: 'Processing', color: 'blue' }, ...old]); setUploadName(''); setUploadOpen(false); notify('Demo document added to the list') }}>Add demo document</Button></div><p className="demo-note">This is the UI preview only. Real file storage and text extraction will be implemented after the UI is finalized.</p></Modal>}
+    {selectedDoc && <Modal title="Document details" description="Review the file's current workspace status." onClose={() => setSelectedDoc(null)}><div className="document-detail"><div className="file-icon blue"><FileText size={22}/></div><div><b>{selectedDoc.name}</b><small>{selectedDoc.type} · {selectedDoc.size}</small></div></div><div className="detail-list"><div><span>Status</span><b>{selectedDoc.status}</b></div><div><span>Last updated</span><b>{selectedDoc.updated}</b></div><div><span>Workspace</span><b>{workspace?.name || 'My workspace'}</b></div></div><div className="modal-actions"><Button onClick={() => setSelectedDoc(null)}>Close</Button><Button variant="primary" onClick={() => { setDocs(old => old.filter(d => d.name !== selectedDoc.name)); setSelectedDoc(null); notify('Removed from demo list') }}><Trash2 size={14}/> Remove demo item</Button></div></Modal>}
+    {searchOpen && <Modal title="Search workspace" description="Find a page or document in your workspace." onClose={() => setSearchOpen(false)}><div className="inline-search search-modal"><Search size={17}/><input autoFocus placeholder="Search pages and documents..." onChange={e => setUploadName(e.target.value)}/></div><div className="quick-links">{allItems.filter(item => item.label.toLowerCase().includes(uploadName.toLowerCase())).map(item => <button key={item.label} onClick={() => { navigate(item.label); setSearchOpen(false); setUploadName('') }}><item.icon size={17}/>{item.label}<ArrowRight size={14}/></button>)}</div></Modal>}
+    {toast && <div className="toast"><CheckCircle2 size={16}/>{toast}</div>}
+  </div>
+}
+
+type AuthResponse = { access_token: string; token_type: string; user: AuthUser }
+function AuthPage({ onAuthenticated }: { onAuthenticated: (user: AuthUser, workspace: Workspace | null, token: string) => void }) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
@@ -113,114 +144,39 @@ function App() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [user, setUser] = useState<AuthUser | null>(null)
-  const [workspace, setWorkspace] = useState<Workspace | null>(null)
-  const [checkingSession, setCheckingSession] = useState(true)
-
-  useEffect(() => {
-    const token = localStorage.getItem('intellidesk_token')
-    if (!token) { setCheckingSession(false); return }
-    const headers = { Authorization: `Bearer ${token}` }
-    Promise.all([
-      fetch(API_URL + '/api/v1/auth/me', { headers }),
-      fetch(API_URL + '/api/v1/auth/workspace', { headers }),
-    ]).then(async ([userResponse, workspaceResponse]) => {
-      if (!userResponse.ok) throw new Error('Session expired')
-      const currentUser = await userResponse.json() as AuthUser
-      const currentWorkspace = workspaceResponse.ok ? await workspaceResponse.json() as Workspace : null
-      setUser(currentUser)
-      setWorkspace(currentWorkspace)
-      localStorage.setItem('intellidesk_user', JSON.stringify(currentUser))
-    }).catch(() => {
-      localStorage.removeItem('intellidesk_token')
-      localStorage.removeItem('intellidesk_user')
-      setUser(null)
-      setWorkspace(null)
-    }).finally(() => setCheckingSession(false))
-  }, [])
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError('')
-    setLoading(true)
+    event.preventDefault(); setError(''); setLoading(true)
     try {
       const endpoint = mode === 'login' ? '/api/v1/auth/login' : '/api/v1/auth/register'
-      const payload = mode === 'login'
-        ? { email, password }
-        : { email, full_name: fullName, password }
-      const response = await fetch(API_URL + endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
+      const payload = mode === 'login' ? { email, password } : { email, full_name: fullName, password }
+      const response = await fetch(API_URL + endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       const data = await response.json() as AuthResponse | { detail?: string }
-      if (!response.ok) {
-        throw new Error('detail' in data ? data.detail || 'Unable to authenticate' : 'Unable to authenticate')
-      }
+      if (!response.ok) throw new Error('detail' in data ? data.detail || 'Unable to authenticate' : 'Unable to authenticate')
       const auth = data as AuthResponse
       localStorage.setItem('intellidesk_token', auth.access_token)
-      localStorage.setItem('intellidesk_user', JSON.stringify(auth.user))
-      setUser(auth.user)
-      const workspaceResponse = await fetch(API_URL + '/api/v1/auth/workspace', { headers: { Authorization: `Bearer ${auth.access_token}` } })
-      if (workspaceResponse.ok) setWorkspace(await workspaceResponse.json() as Workspace)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
-    } finally {
-      setLoading(false)
-    }
+      const wr = await fetch(API_URL + '/api/v1/auth/workspace', { headers: { Authorization: 'Bearer ' + auth.access_token } })
+      const ws = wr.ok ? await wr.json() as Workspace : null
+      onAuthenticated(auth.user, ws, auth.access_token)
+    } catch (err) { setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.') }
+    finally { setLoading(false) }
   }
-
-  function handleLogout() {
-    localStorage.removeItem('intellidesk_token')
-    localStorage.removeItem('intellidesk_user')
-    setUser(null)
-    setWorkspace(null)
-    setPassword('')
-  }
-
-  if (checkingSession) return <main className="auth-page"><div className="auth-form-wrap">Checking your session...</div></main>
-
-  if (user) {
-    return <div className="authenticated-app">
-      <div className="auth-session-bar">
-        <span>Signed in as <b>{user.full_name}</b></span>
-        <button onClick={handleLogout}>Sign out</button>
-      </div>
-      <Dashboard user={user} workspace={workspace} onLogout={handleLogout} />
-    </div>
-  }
-
-  return <main className="auth-page">
-    <section className="auth-brand-panel">
-      <a className="auth-brand" href="#"><span className="brand-mark"><Sparkles size={19}/></span>intellidesk<span>.ai</span></a>
-      <div className="auth-hero">
-        <div className="auth-eyebrow"><span/> YOUR TEAM'S KNOWLEDGE, CONNECTED</div>
-        <h1>Everything your team knows.<br/><em>One intelligent place.</em></h1>
-        <p>Bring your company knowledge together and get reliable answers in seconds, powered by AI.</p>
-        <div className="auth-quote"><Sparkles size={17}/><span>Less searching. More doing. Better answers for everyone.</span></div>
-      </div>
-      <div className="auth-brand-footer">© 2026 IntelliDesk AI <span>Knowledge that works for you.</span></div>
-    </section>
-    <section className="auth-form-panel">
-      <div className="auth-form-wrap">
-        <div className="auth-mobile-brand"><span className="brand-mark"><Sparkles size={18}/></span> intellidesk.ai</div>
-        <div className="auth-heading">
-          <div className="auth-kicker">{mode === 'login' ? 'WELCOME BACK' : 'GET STARTED'}</div>
-          <h2>{mode === 'login' ? 'Sign in to your workspace' : 'Create your account'}</h2>
-          <p>{mode === 'login' ? 'Enter your details to access your knowledge hub.' : 'Start building a smarter knowledge workspace.'}</p>
-        </div>
-        <form className="auth-form" onSubmit={handleSubmit}>
-          {mode === 'register' && <label>Full name<div className="auth-input"><UserRound size={17}/><input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Your full name" minLength={2} required/></div></label>}
-          <label>Work email<div className="auth-input"><Mail size={17}/><input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.com" required/></div></label>
-          <label>Password<div className="auth-input"><LockKeyhole size={17}/><input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" minLength={mode === 'register' ? 8 : 1} required/><button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label="Toggle password visibility">{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>
-          {error && <div className="auth-error" role="alert">{error}</div>}
-          <button className="auth-submit" type="submit" disabled={loading}>{loading ? 'Please wait...' : mode === 'login' ? 'Sign in' : 'Create account'} {!loading && <ArrowRight size={17}/>}</button>
-        </form>
-        <div className="auth-switch">{mode === 'login' ? "Don't have an account?" : 'Already have an account?'} <button onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }}>{mode === 'login' ? 'Create account' : 'Sign in'}</button></div>
-        <div className="auth-secure"><LockKeyhole size={13}/> Your workspace is private and secure</div>
-      </div>
-    </section>
-  </main>
+  return <main className="auth-page"><section className="auth-brand-panel"><a className="auth-brand" href="#"><span className="brand-mark"><Sparkles size={19}/></span>intellidesk<span>.ai</span></a><div className="auth-hero"><div className="auth-eyebrow"><span/> YOUR TEAM'S KNOWLEDGE, CONNECTED</div><h1>Everything your team knows.<br/><em>One intelligent place.</em></h1><p>Bring your company knowledge together and get reliable answers in seconds, powered by AI.</p><div className="auth-quote"><Sparkles size={17}/><span>Less searching. More doing. Better answers for everyone.</span></div></div><div className="auth-brand-footer">© 2026 IntelliDesk AI <span>Knowledge that works for you.</span></div></section><section className="auth-form-panel"><div className="auth-form-wrap"><div className="auth-mobile-brand"><span className="brand-mark"><Sparkles size={18}/></span> intellidesk.ai</div><div className="auth-heading"><div className="auth-kicker">{mode === 'login' ? 'WELCOME BACK' : 'GET STARTED'}</div><h2>{mode === 'login' ? 'Sign in to your workspace' : 'Create your account'}</h2><p>{mode === 'login' ? 'Enter your details to access your knowledge hub.' : 'Start building a smarter knowledge workspace.'}</p></div><form className="auth-form" onSubmit={handleSubmit}>{mode === 'register' && <label>Full name<div className="auth-input"><UserRound size={17}/><input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Your full name" minLength={2} required/></div></label>}<label>Work email<div className="auth-input"><Mail size={17}/><input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.com" required/></div></label><label>Password<div className="auth-input"><LockKeyhole size={17}/><input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" minLength={mode === 'register' ? 8 : 1} required/><button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label="Toggle password visibility">{showPassword ? 'Hide' : 'Show'}</button></div></label>{error && <div className="auth-error" role="alert">{error}</div>}<button className="auth-submit" type="submit" disabled={loading}>{loading ? 'Please wait...' : mode === 'login' ? 'Sign in' : 'Create account'} <ArrowRight size={17}/></button></form><div className="auth-switch">{mode === 'login' ? "Don't have an account?" : 'Already have an account?'} <button onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }}>{mode === 'login' ? 'Create account' : 'Sign in'}</button></div><div className="auth-secure"><LockKeyhole size={13}/> Your workspace is private and secure</div></div></section></main>
 }
 
-export default App
+export default function App() {
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [workspace, setWorkspace] = useState<Workspace | null>(null)
+  const [checking, setChecking] = useState(true)
+  useEffect(() => {
+    const token = localStorage.getItem('intellidesk_token')
+    if (!token) { setChecking(false); return }
+    Promise.all([fetch(API_URL + '/api/v1/auth/me', { headers: { Authorization: 'Bearer ' + token } }), fetch(API_URL + '/api/v1/auth/workspace', { headers: { Authorization: 'Bearer ' + token } })])
+      .then(async ([ur, wr]) => { if (!ur.ok) throw new Error('Session expired'); const u = await ur.json() as AuthUser; const w = wr.ok ? await wr.json() as Workspace : null; setUser(u); setWorkspace(w) })
+      .catch(() => { localStorage.removeItem('intellidesk_token'); setUser(null); setWorkspace(null) })
+      .finally(() => setChecking(false))
+  }, [])
+  function logout() { localStorage.removeItem('intellidesk_token'); setUser(null); setWorkspace(null) }
+  if (checking) return <main className="auth-page"><div className="session-loading"><span className="loading-spinner"/> Checking your secure session...</div></main>
+  if (!user) return <AuthPage onAuthenticated={(u, w, token) => { localStorage.setItem('intellidesk_token', token); setUser(u); setWorkspace(w) }}/>
+  return <AppShell user={user} workspace={workspace} onLogout={logout}/>
+}
