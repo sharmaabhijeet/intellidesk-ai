@@ -13,3 +13,4 @@ email-validator
 python-multipart
 pypdf
 python-docx
+pgvector
