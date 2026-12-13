@@ -2,35 +2,41 @@ from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.api.v1.auth import router as auth_router
+from app.api.v1.dependencies import get_current_user
 from app.core.config import settings
 from app.db.session import get_db
+from app.models.user import User
+from app.schemas.auth import UserResponse
 
 app = FastAPI(
     title=settings.APP_NAME,
     description="AI-powered knowledge management platform",
-    version="0.1.0",
+    version="0.2.0",
 )
+
+app.include_router(auth_router, prefix="/api/v1")
 
 
 @app.get("/", tags=["System"])
 def root():
-    return {
-        "message": "Welcome to IntelliDesk AI",
-        "status": "running",
-    }
+    return {"message": "Welcome to IntelliDesk AI", "status": "running"}
 
 
 @app.get("/api/v1/health", tags=["System"])
 def health_check(db: Session = Depends(get_db)):
     try:
         db.execute(text("SELECT 1"))
-        return {
-            "status": "healthy",
-            "database": "connected",
-            "service": settings.APP_NAME,
-        }
+        return {"status": "healthy", "database": "connected", "service": settings.APP_NAME}
     except Exception:
-        raise HTTPException(
-            status_code=503,
-            detail="Database connection failed",
-        )
+        raise HTTPException(status_code=503, detail="Database connection failed")
+
+
+@app.get("/api/v1/users/me", response_model=UserResponse, tags=["Users"])
+def current_user_profile(current_user: User = Depends(get_current_user)):
+    return UserResponse(
+        id=str(current_user.id),
+        email=current_user.email,
+        full_name=current_user.full_name,
+        is_active=current_user.is_active,
+    )
