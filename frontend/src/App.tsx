@@ -27,7 +27,14 @@ const questions = [
   'How do I onboard a new team member?',
 ]
 
-type AuthUser = { id: string; email: string; full_name: string; is_active: boolean }\ntype Workspace = { id: string; name: string; slug: string; role: string }\n\nfunction getInitials(name: string) {\n  return name.trim().split(/\\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('') || 'U'\n}\n\nfunction Dashboard({ user, workspace, onLogout }: { user: AuthUser; workspace: Workspace | null; onLogout: () => void }) {
+type AuthUser = { id: string; email: string; full_name: string; is_active: boolean }
+type Workspace = { id: string; name: string; slug: string; role: string }
+
+function getInitials(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('') || 'U'
+}
+
+function Dashboard({ user, workspace, onLogout }: { user: AuthUser; workspace: Workspace | null; onLogout: () => void }) {
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -133,7 +140,9 @@ function App() {
       const auth = data as AuthResponse
       localStorage.setItem('intellidesk_token', auth.access_token)
       localStorage.setItem('intellidesk_user', JSON.stringify(auth.user))
-      setUser(auth.user)\n      const workspaceResponse = await fetch(API_URL + '/api/v1/auth/workspace', { headers: { Authorization: `Bearer ${auth.access_token}` } })\n      if (workspaceResponse.ok) setWorkspace(await workspaceResponse.json() as Workspace)
+      setUser(auth.user)
+      const workspaceResponse = await fetch(API_URL + '/api/v1/auth/workspace', { headers: { Authorization: `Bearer ${auth.access_token}` } })
+      if (workspaceResponse.ok) setWorkspace(await workspaceResponse.json() as Workspace)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
     } finally {
