@@ -1,7 +1,12 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.db.session import get_db
 
 app = FastAPI(
-    title="IntelliDesk AI API",
+    title=settings.APP_NAME,
     description="AI-powered knowledge management platform",
     version="0.1.0",
 )
@@ -16,8 +21,16 @@ def root():
 
 
 @app.get("/api/v1/health", tags=["System"])
-def health_check():
-    return {
-        "status": "healthy",
-        "service": "IntelliDesk AI API",
-    }
+def health_check(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+        return {
+            "status": "healthy",
+            "database": "connected",
+            "service": settings.APP_NAME,
+        }
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed",
+        )
