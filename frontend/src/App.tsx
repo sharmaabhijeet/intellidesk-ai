@@ -11,7 +11,9 @@ import {
 type AuthUser = { id: string; email: string; full_name: string; is_active: boolean }
 type Workspace = { id: string; name: string; slug: string; role: string }
 type PageKey = 'Overview' | 'AI assistant' | 'Knowledge base' | 'Documents' | 'Team members' | 'Usage & analytics' | 'Settings'
-type Doc = { name: string; type: string; size: string; updated: string; status: 'Indexed' | 'Processing' | 'Failed'; color: string }
+type Doc = { id?: string; name: string; type: string; size: string; updated: string; status: 'Indexed' | 'Processing' | 'Failed'; color: string }
+type ApiDocument = { id: string; original_filename: string; content_type: string; file_extension: string; file_size: number; status: string; created_at: string; updated_at: string; extracted_characters: number }
+function mapApiDocument(d: ApiDocument): Doc { return { id: d.id, name: d.original_filename, type: d.file_extension.replace('.', '').toUpperCase(), size: `${(d.file_size / 1024 / 1024).toFixed(2)} MB`, updated: new Date(d.updated_at).toLocaleString(), status: d.status === 'indexed' ? 'Indexed' : d.status === 'failed' ? 'Failed' : 'Processing', color: d.file_extension === '.pdf' ? 'rose' : d.file_extension === '.docx' ? 'blue' : 'violet' } }
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 const navigation = [
@@ -93,7 +95,10 @@ function SettingsPage({ user, workspace, onLogout }: { user: AuthUser; workspace
 
 function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Workspace | null; onLogout: () => void }) {
   const [page, setPage] = useState<PageKey>('Overview')
-  const [docs, setDocs] = useState<Doc[]>(initialDocs)
+  const [docs, setDocs] = useState<Doc[]>([])
+  const [documentsLoading, setDocumentsLoading] = useState(true)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [uploading, setUploading] = useState(false)
   const [uploadOpen, setUploadOpen] = useState(false)
   const [selectedDoc, setSelectedDoc] = useState<Doc | null>(null)
   const [toast, setToast] = useState('')
@@ -101,6 +106,26 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   const [mobileNav, setMobileNav] = useState(false)
   const [chatQuestion, setChatQuestion] = useState('')
   const [uploadName, setUploadName] = useState('')
+  const token = localStorage.getItem('intellidesk_token') || ''
+  async function loadDocuments() {
+    setDocumentsLoading(true)
+    try { const response = await fetch(API_URL + '/api/v1/documents', { headers: { Authorization: 'Bearer ' + token } }); if (!response.ok) throw new Error('Could not load documents'); const data = await response.json() as { items: ApiDocument[] }; setDocs(data.items.map(mapApiDocument)) }
+    catch (error) { notify(error instanceof Error ? error.message : 'Could not load documents') }
+    finally { setDocumentsLoading(false) }
+  }
+  useEffect(() => { void loadDocuments() }, [])
+  async function uploadSelectedFile() {
+    if (!selectedFile) return
+    setUploading(true)
+    try { const body = new FormData(); body.append('file', selectedFile); const response = await fetch(API_URL + '/api/v1/documents', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Upload failed'); setDocs(old => [mapApiDocument(data as ApiDocument), ...old]); setSelectedFile(null); setUploadOpen(false); notify('Document uploaded and text extracted successfully') }
+    catch (error) { notify(error instanceof Error ? error.message : 'Upload failed') }
+    finally { setUploading(false) }
+  }
+  async function removeDocument(doc: Doc) {
+    if (!doc.id) return
+    try { const response = await fetch(API_URL + '/api/v1/documents/' + doc.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } }); if (!response.ok) throw new Error('Could not delete document'); setDocs(old => old.filter(item => item.id !== doc.id)); setSelectedDoc(null); notify('Document deleted') }
+    catch (error) { notify(error instanceof Error ? error.message : 'Delete failed') }
+  }
   const currentPage = page
   const allItems = useMemo(() => navigation.flatMap(g => g.items), [])
   function notify(message: string) { setToast(message); window.setTimeout(() => setToast(''), 2800) }
@@ -126,10 +151,10 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
     </aside>
     {mobileNav && <button className="mobile-scrim" onClick={() => setMobileNav(false)} aria-label="Close navigation"/>}
     <main className="main-content"><header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={() => setMobileNav(!mobileNav)}><Command size={18}/></button><div className="breadcrumbs">{workspace?.name || 'Workspace'} <span>/</span> <b>{currentPage}</b></div></div><div className="top-actions"><button className="search-button" onClick={() => setSearchOpen(true)}><Search size={16}/><span>Search anything...</span><kbd>⌘ K</kbd></button><button className="icon-button notification" onClick={() => notify('You are all caught up')}><Bell size={18}/><i/></button><div className="top-avatar">{initials(user.full_name)}</div></div></header>
-      <div className="page-wrap">{renderPage()}<footer>© 2026 IntelliDesk AI <span>Built for teams that know more, together.</span></footer></div>
+      <div className="page-wrap">{documentsLoading && <div className="demo-banner">Loading your workspace documents...</div>}{renderPage()}<footer>© 2026 IntelliDesk AI <span>Built for teams that know more, together.</span></footer></div>
     </main>
-    {uploadOpen && <Modal title="Upload documents" description="Add files to your workspace knowledge base." onClose={() => setUploadOpen(false)}><div className="upload-dropzone"><UploadCloud size={28}/><b>Choose files to upload</b><p>PDF, DOCX or TXT · Up to 20 MB each</p><input type="text" value={uploadName} onChange={e => setUploadName(e.target.value)} placeholder="Demo file name, e.g. company-policy.pdf"/><Button variant="primary" disabled={!uploadName.trim()} onClick={() => { const name = uploadName.trim(); const ext = name.split('.').pop()?.toUpperCase() || 'FILE'; setDocs(old => [{ name, type: ext, size: '—', updated: 'Just now', status: 'Processing', color: 'blue' }, ...old]); setUploadName(''); setUploadOpen(false); notify('Demo document added to the list') }}>Add demo document</Button></div><p className="demo-note">This is the UI preview only. Real file storage and text extraction will be implemented after the UI is finalized.</p></Modal>}
-    {selectedDoc && <Modal title="Document details" description="Review the file's current workspace status." onClose={() => setSelectedDoc(null)}><div className="document-detail"><div className="file-icon blue"><FileText size={22}/></div><div><b>{selectedDoc.name}</b><small>{selectedDoc.type} · {selectedDoc.size}</small></div></div><div className="detail-list"><div><span>Status</span><b>{selectedDoc.status}</b></div><div><span>Last updated</span><b>{selectedDoc.updated}</b></div><div><span>Workspace</span><b>{workspace?.name || 'My workspace'}</b></div></div><div className="modal-actions"><Button onClick={() => setSelectedDoc(null)}>Close</Button><Button variant="primary" onClick={() => { setDocs(old => old.filter(d => d.name !== selectedDoc.name)); setSelectedDoc(null); notify('Removed from demo list') }}><Trash2 size={14}/> Remove demo item</Button></div></Modal>}
+    {uploadOpen && <Modal title="Upload documents" description="Add a PDF, DOCX or TXT file to your workspace." onClose={() => { setUploadOpen(false); setSelectedFile(null) }}><div className="upload-dropzone"><UploadCloud size={28}/><b>{selectedFile ? selectedFile.name : 'Choose a document'}</b><p>PDF, DOCX or TXT · Maximum 20 MB</p><input type="file" accept=".pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => setSelectedFile(e.target.files?.[0] || null)}/><Button variant="primary" disabled={!selectedFile || uploading} onClick={() => void uploadSelectedFile()}>{uploading ? 'Uploading...' : 'Upload document'}</Button></div><p className="demo-note">Files are stored in your workspace and text is extracted for the upcoming AI search phase.</p></Modal>}
+    {selectedDoc && <Modal title="Document details" description="Review the file's current workspace status." onClose={() => setSelectedDoc(null)}><div className="document-detail"><div className="file-icon blue"><FileText size={22}/></div><div><b>{selectedDoc.name}</b><small>{selectedDoc.type} · {selectedDoc.size}</small></div></div><div className="detail-list"><div><span>Status</span><b>{selectedDoc.status}</b></div><div><span>Last updated</span><b>{selectedDoc.updated}</b></div><div><span>Workspace</span><b>{workspace?.name || 'My workspace'}</b></div></div><div className="modal-actions"><Button onClick={() => setSelectedDoc(null)}>Close</Button><Button variant="primary" onClick={() => void removeDocument(selectedDoc)}><Trash2 size={14}/> Delete document</Button></div></Modal>}
     {searchOpen && <Modal title="Search workspace" description="Find a page or document in your workspace." onClose={() => setSearchOpen(false)}><div className="inline-search search-modal"><Search size={17}/><input autoFocus placeholder="Search pages and documents..." onChange={e => setUploadName(e.target.value)}/></div><div className="quick-links">{allItems.filter(item => item.label.toLowerCase().includes(uploadName.toLowerCase())).map(item => <button key={item.label} onClick={() => { navigate(item.label); setSearchOpen(false); setUploadName('') }}><item.icon size={17}/>{item.label}<ArrowRight size={14}/></button>)}</div></Modal>}
     {toast && <div className="toast"><CheckCircle2 size={16}/>{toast}</div>}
   </div>
