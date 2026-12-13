@@ -26,7 +26,7 @@ const questions = [
   'How do I onboard a new team member?',
 ]
 
-function App() {
+function Dashboard() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -90,6 +90,102 @@ function App() {
       </main>
     </div>
   )
+}
+
+export default Dashboard
+
+
+import { useState, type FormEvent } from 'react'
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Sparkles, UserRound } from 'lucide-react'
+
+type AuthUser = { id: string; email: string; full_name: string; is_active: boolean }
+type AuthResponse = { access_token: string; token_type: string; user: AuthUser }
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+
+function App() {
+  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [email, setEmail] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [user, setUser] = useState<AuthUser | null>(() => {
+    const saved = localStorage.getItem('intellidesk_user')
+    return saved ? JSON.parse(saved) as AuthUser : null
+  })
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      const endpoint = mode === 'login' ? '/api/v1/auth/login' : '/api/v1/auth/register'
+      const payload = mode === 'login'
+        ? { email, password }
+        : { email, full_name: fullName, password }
+      const response = await fetch(API_URL + endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const data = await response.json() as AuthResponse | { detail?: string }
+      if (!response.ok) {
+        throw new Error('detail' in data ? data.detail || 'Unable to authenticate' : 'Unable to authenticate')
+      }
+      const auth = data as AuthResponse
+      localStorage.setItem('intellidesk_token', auth.access_token)
+      localStorage.setItem('intellidesk_user', JSON.stringify(auth.user))
+      setUser(auth.user)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (user) {
+    return <div className="authenticated-app">
+      <div className="auth-session-bar">
+        <span>Signed in as <b>{user.full_name}</b></span>
+        <button onClick={() => { localStorage.removeItem('intellidesk_token'); localStorage.removeItem('intellidesk_user'); setUser(null) }}>Sign out</button>
+      </div>
+      <Dashboard />
+    </div>
+  }
+
+  return <main className="auth-page">
+    <section className="auth-brand-panel">
+      <a className="auth-brand" href="#"><span className="brand-mark"><Sparkles size={19}/></span>intellidesk<span>.ai</span></a>
+      <div className="auth-hero">
+        <div className="auth-eyebrow"><span/> YOUR TEAM'S KNOWLEDGE, CONNECTED</div>
+        <h1>Everything your team knows.<br/><em>One intelligent place.</em></h1>
+        <p>Bring your company knowledge together and get reliable answers in seconds, powered by AI.</p>
+        <div className="auth-quote"><Sparkles size={17}/><span>Less searching. More doing. Better answers for everyone.</span></div>
+      </div>
+      <div className="auth-brand-footer">© 2026 IntelliDesk AI <span>Knowledge that works for you.</span></div>
+    </section>
+    <section className="auth-form-panel">
+      <div className="auth-form-wrap">
+        <div className="auth-mobile-brand"><span className="brand-mark"><Sparkles size={18}/></span> intellidesk.ai</div>
+        <div className="auth-heading">
+          <div className="auth-kicker">{mode === 'login' ? 'WELCOME BACK' : 'GET STARTED'}</div>
+          <h2>{mode === 'login' ? 'Sign in to your workspace' : 'Create your account'}</h2>
+          <p>{mode === 'login' ? 'Enter your details to access your knowledge hub.' : 'Start building a smarter knowledge workspace.'}</p>
+        </div>
+        <form className="auth-form" onSubmit={handleSubmit}>
+          {mode === 'register' && <label>Full name<div className="auth-input"><UserRound size={17}/><input value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Your full name" minLength={2} required/></div></label>}
+          <label>Work email<div className="auth-input"><Mail size={17}/><input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.com" required/></div></label>
+          <label>Password<div className="auth-input"><LockKeyhole size={17}/><input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" minLength={mode === 'register' ? 8 : 1} required/><button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label="Toggle password visibility">{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>
+          {error && <div className="auth-error" role="alert">{error}</div>}
+          <button className="auth-submit" type="submit" disabled={loading}>{loading ? 'Please wait...' : mode === 'login' ? 'Sign in' : 'Create account'} {!loading && <ArrowRight size={17}/>}</button>
+        </form>
+        <div className="auth-switch">{mode === 'login' ? "Don't have an account?" : 'Already have an account?'} <button onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }}>{mode === 'login' ? 'Create account' : 'Sign in'}</button></div>
+        <div className="auth-secure"><LockKeyhole size={13}/> Your workspace is private and secure</div>
+      </div>
+    </section>
+  </main>
 }
 
 export default App
