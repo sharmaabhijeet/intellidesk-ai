@@ -113,10 +113,31 @@ function App() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    const saved = localStorage.getItem('intellidesk_user')
-    return saved ? JSON.parse(saved) as AuthUser : null
-  })
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [workspace, setWorkspace] = useState<Workspace | null>(null)
+  const [checkingSession, setCheckingSession] = useState(true)
+
+  useEffect(() => {
+    const token = localStorage.getItem('intellidesk_token')
+    if (!token) { setCheckingSession(false); return }
+    const headers = { Authorization: `Bearer ${token}` }
+    Promise.all([
+      fetch(API_URL + '/api/v1/auth/me', { headers }),
+      fetch(API_URL + '/api/v1/auth/workspace', { headers }),
+    ]).then(async ([userResponse, workspaceResponse]) => {
+      if (!userResponse.ok) throw new Error('Session expired')
+      const currentUser = await userResponse.json() as AuthUser
+      const currentWorkspace = workspaceResponse.ok ? await workspaceResponse.json() as Workspace : null
+      setUser(currentUser)
+      setWorkspace(currentWorkspace)
+      localStorage.setItem('intellidesk_user', JSON.stringify(currentUser))
+    }).catch(() => {
+      localStorage.removeItem('intellidesk_token')
+      localStorage.removeItem('intellidesk_user')
+      setUser(null)
+      setWorkspace(null)
+    }).finally(() => setCheckingSession(false))
+  }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -149,13 +170,23 @@ function App() {
     }
   }
 
+  function handleLogout() {
+    localStorage.removeItem('intellidesk_token')
+    localStorage.removeItem('intellidesk_user')
+    setUser(null)
+    setWorkspace(null)
+    setPassword('')
+  }
+
+  if (checkingSession) return <main className="auth-page"><div className="auth-form-wrap">Checking your session...</div></main>
+
   if (user) {
     return <div className="authenticated-app">
       <div className="auth-session-bar">
         <span>Signed in as <b>{user.full_name}</b></span>
-        <button onClick={() => { localStorage.removeItem('intellidesk_token'); localStorage.removeItem('intellidesk_user'); setUser(null) }}>Sign out</button>
+        <button onClick={handleLogout}>Sign out</button>
       </div>
-      <Dashboard />
+      <Dashboard user={user} workspace={workspace} onLogout={handleLogout} />
     </div>
   }
 
