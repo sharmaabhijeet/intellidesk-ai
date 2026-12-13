@@ -1,8 +1,9 @@
+import { useState, type FormEvent } from 'react'
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen,
   Check, ChevronDown, CircleHelp, Clock3, FileText, FolderOpen, LayoutDashboard,
   MessageSquare, MoreHorizontal, Plus, Search, Settings2, Sparkles, UploadCloud,
-  Users, Zap,
+  Users, Zap, Eye, EyeOff, LockKeyhole, Mail, UserRound,
 } from 'lucide-react'
 
 const nav = [
@@ -95,8 +96,6 @@ function Dashboard() {
 export default Dashboard
 
 
-import { useState, type FormEvent } from 'react'
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Sparkles, UserRound } from 'lucide-react'
 
 type AuthUser = { id: string; email: string; full_name: string; is_active: boolean }
 type AuthResponse = { access_token: string; token_type: string; user: AuthUser }
