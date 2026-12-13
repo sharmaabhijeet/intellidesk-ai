@@ -6,6 +6,8 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     DATABASE_URL: str
     OPENAI_API_KEY: str = ""
+    JWT_SECRET_KEY: str = "CHANGE_THIS_TO_A_LONG_RANDOM_SECRET_BEFORE_DEPLOYMENT"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
     model_config = SettingsConfigDict(
         env_file=".env",
