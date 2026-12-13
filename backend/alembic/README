@@ -1,0 +1,1 @@
+Run Alembic commands from the backend directory. Migration scripts are stored in versions/.
