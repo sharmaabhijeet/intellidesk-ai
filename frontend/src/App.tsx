@@ -101,7 +101,6 @@ function Dashboard({ user, workspace, onLogout }: { user: AuthUser; workspace: W
 }
 
 
-type AuthUser = { id: string; email: string; full_name: string; is_active: boolean }
 type AuthResponse = { access_token: string; token_type: string; user: AuthUser }
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
