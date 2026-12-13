@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen,
   Check, ChevronDown, CircleHelp, Clock3, FileText, FolderOpen, LayoutDashboard,
@@ -27,12 +27,12 @@ const questions = [
   'How do I onboard a new team member?',
 ]
 
-function Dashboard() {
+type AuthUser = { id: string; email: string; full_name: string; is_active: boolean }\ntype Workspace = { id: string; name: string; slug: string; role: string }\n\nfunction getInitials(name: string) {\n  return name.trim().split(/\\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('') || 'U'\n}\n\nfunction Dashboard({ user, workspace, onLogout }: { user: AuthUser; workspace: Workspace | null; onLogout: () => void }) {
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <a className="brand" href="#"><span className="brand-mark"><Sparkles size={19} /></span><span>intellidesk<span className="brand-ai">.ai</span></span></a>
-        <button className="workspace-switch"><span className="workspace-avatar">A</span><span className="workspace-copy"><b>Acme workspace</b><small>Free plan</small></span><ChevronDown size={15} /></button>
+        <button className="workspace-switch"><span className="workspace-avatar">A</span><span className="workspace-copy"><b>{workspace?.name || 'Loading workspace...'}</b><small>{workspace?.role || 'Workspace member'}</small></span><ChevronDown size={15} /></button>
         <div className="nav-label">WORKSPACE</div>
         <nav>{nav.map(({ label, icon: Icon, active, badge }) => <a key={label} className={active ? 'nav-item active' : 'nav-item'} href="#"><Icon size={18}/><span>{label}</span>{badge && <span className="nav-badge">{badge}</span>}</a>)}</nav>
         <div className="nav-label management-label">MANAGE</div>
@@ -40,19 +40,19 @@ function Dashboard() {
         <div className="sidebar-bottom">
           <div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>Explore our quick guides to get the most out of IntelliDesk.</p><a href="#">View help center <ArrowRight size={13}/></a></div>
           <a className="nav-item" href="#"><Settings2 size={18}/><span>Settings</span></a>
-          <div className="profile-row"><div className="profile-avatar">AS</div><div className="profile-copy"><b>Alex Smith</b><small>Admin account</small></div><MoreHorizontal size={18}/></div>
+          <div className="profile-row"><div className="profile-avatar">{getInitials(user.full_name)}</div><div className="profile-copy"><b>{user.full_name}</b><small>{user.email}</small></div><MoreHorizontal size={18}/></div>
         </div>
       </aside>
 
       <main className="main-content">
         <header className="topbar">
           <div className="breadcrumbs">Workspace <span>/</span> <b>Overview</b></div>
-          <div className="top-actions"><button className="search-button"><Search size={16}/><span>Search anything...</span><kbd>⌘ K</kbd></button><button className="icon-button notification"><Bell size={18}/><i/></button><div className="top-avatar">AS</div></div>
+          <div className="top-actions"><button className="search-button"><Search size={16}/><span>Search anything...</span><kbd>⌘ K</kbd></button><button className="icon-button notification"><Bell size={18}/><i/></button><div className="top-avatar">{getInitials(user.full_name)}</div></div>
         </header>
 
         <div className="page-wrap">
           <section className="welcome-row">
-            <div><div className="eyebrow"><span className="live-dot"/> YOUR WORKSPACE AT A GLANCE</div><h1>Good morning, Alex <span>✦</span></h1><p>Here's what's happening with your team's knowledge today.</p></div>
+            <div><div className="eyebrow"><span className="live-dot"/> YOUR WORKSPACE AT A GLANCE</div><h1>Welcome, {user.full_name.split(' ')[0]} <span>✦</span></h1><p>Here's what's happening with your team's knowledge today.</p></div>
             <button className="primary-button"><Plus size={17}/> Add documents</button>
           </section>
 
@@ -133,7 +133,7 @@ function App() {
       const auth = data as AuthResponse
       localStorage.setItem('intellidesk_token', auth.access_token)
       localStorage.setItem('intellidesk_user', JSON.stringify(auth.user))
-      setUser(auth.user)
+      setUser(auth.user)\n      const workspaceResponse = await fetch(API_URL + '/api/v1/auth/workspace', { headers: { Authorization: `Bearer ${auth.access_token}` } })\n      if (workspaceResponse.ok) setWorkspace(await workspaceResponse.json() as Workspace)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
     } finally {
