@@ -10,7 +10,7 @@ from app.db.session import get_db
 from app.models.membership import Membership
 from app.models.organization import Organization
 from app.models.user import User
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse
+from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserResponse, WorkspaceResponse
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -96,3 +96,19 @@ def get_me(current_user: User = Depends(get_current_user)):
         full_name=current_user.full_name,
         is_active=current_user.is_active,
     )
+
+
+@router.get("/workspace", response_model=WorkspaceResponse)
+def get_workspace(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    membership = (
+        db.query(Membership)
+        .filter(Membership.user_id == current_user.id)
+        .order_by(Membership.id.asc())
+        .first()
+    )
+    if membership is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No workspace found for this account")
+    organization = db.query(Organization).filter(Organization.id == membership.organization_id).first()
+    if organization is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
+    return WorkspaceResponse(id=str(organization.id), name=organization.name, slug=organization.slug, role=membership.role)
