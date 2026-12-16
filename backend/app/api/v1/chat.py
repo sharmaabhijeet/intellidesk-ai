@@ -265,6 +265,46 @@ async def ask_knowledge_base(
                         detail="The selected document could not be indexed for AI search. Check its processing status and try again.",
                     )
 
+        # When a user scopes a question to one document, make sure that file
+        # actually has NVIDIA vectors. Older documents may have been marked
+        # indexed by the previous pipeline while having no current vectors.
+        if payload.document_id:
+            selected_document = (
+                db.query(Document)
+                .filter(
+                    Document.id == payload.document_id,
+                    Document.organization_id == organization_id,
+                )
+                .first()
+            )
+            if selected_document is None:
+                raise HTTPException(status_code=404, detail="Selected document was not found in this workspace")
+            if not (selected_document.extracted_text or "").strip():
+                raise HTTPException(status_code=422, detail="The selected document has no extracted text to search")
+            vector_count = (
+                db.query(DocumentChunk.id)
+                .filter(
+                    DocumentChunk.document_id == selected_document.id,
+                    DocumentChunk.embedding_nvidia.is_not(None),
+                )
+                .count()
+            )
+            if vector_count == 0:
+                logger.info("Indexing selected document %s before scoped search", selected_document.id)
+                try:
+                    chunk_count = await index_document(db, selected_document)
+                    selected_document.status = "indexed" if chunk_count else "needs_review"
+                    selected_document.processing_error = None
+                    db.commit()
+                    if chunk_count == 0:
+                        raise HTTPException(status_code=422, detail="No searchable text could be extracted from the selected document")
+                except HTTPException:
+                    raise
+                except Exception as exc:
+                    db.rollback()
+                    logger.exception("On-demand indexing failed for selected document %s", payload.document_id)
+                    raise HTTPException(status_code=502, detail="Could not prepare the selected document for AI search. Check its indexing status and try again.")
+
         distance = DocumentChunk.embedding_nvidia.cosine_distance(query_vector)
         rows_query = (
             db.query(DocumentChunk, Document, distance.label("distance"))
