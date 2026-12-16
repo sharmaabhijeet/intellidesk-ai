@@ -1,16 +1,4 @@
-import { useEffect, useState } from 'react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import {
-  Activity, ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen,
-  Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
-  Command, CreditCard, File, FileText, Filter, FolderOpen, Globe2, LayoutDashboard,
-  LockKeyhole, LogOut, Mail, MessageSquare, MoreHorizontal, Plus, Search, Send,
-  Settings, ShieldCheck, Sparkles, UploadCloud, Users, WandSparkles, X, Zap,
-  BarChart3, Bot, SlidersHorizontal, UserRound, Trash2, Download, ExternalLink,
-} from 'lucide-react'
-import type { AuthUser, Workspace, DashboardSummary, TeamMember, Doc, SearchResult, ChatSource, ChatMessage, ChatConversation, PageKey } from '../types'
-import { Button, PageHeader, StatCard, Panel, EmptyState, DocumentsTable, ActivityItem, initials, questions } from '../components/common'
+import { ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, FileText, MessageSquare, Plus, Send, Sparkles, UploadCloud, DashboardSummary, Doc, PageHeader, StatCard, Panel, EmptyState, DocumentsTable, ActivityItem, questions } from '../components/common'
 function OverviewPage({ user, docs, summary, onNavigate, onUpload, onAsk }: { user: AuthUser; docs: Doc[]; summary: DashboardSummary | null; onNavigate: (page: PageKey) => void; onUpload: () => void; onAsk: (q: string) => void }) {
   const promptId = "overview-question"
   const recentDocs = docs.slice(0, 4)
