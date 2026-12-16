@@ -65,10 +65,55 @@ function OverviewPage({ user, docs, onNavigate, onUpload, onAsk }: { user: AuthU
 function ActivityItem({ icon: Icon, tone, title, detail, time }: { icon: typeof FileText; tone: string; title: string; detail: string; time: string }) {
   return <div className="activity-item"><span className={'activity-icon ' + tone}><Icon size={16}/></span><div><b>{title}</b><p>{detail}</p><small>{time}</small></div></div>
 }
-function AssistantPage({ onAsk }: { onAsk: (q: string) => void }) {
-  const [question, setQuestion] = useState('')
-  return <><PageHeader eyebrow="INTELLIGENT SEARCH" title="AI assistant" description="Ask questions and get answers grounded in your team's knowledge." action={<span className="online-pill"><i/> Assistant ready</span>}/><div className="assistant-layout"><Panel className="chat-panel"><div className="chat-top"><div className="chat-avatar"><Sparkles size={18}/></div><div><b>IntelliDesk assistant</b><small>Answers based on your workspace knowledge</small></div><span className="online-pill"><i/> Online</span></div><div className="chat-empty"><div className="chat-orb"><WandSparkles size={27}/></div><h2>What would you like to know?</h2><p>Ask a question about your documents, policies, or processes. Your answers will include source references.</p><div className="chat-suggestions">{questions.map(q => <button key={q} onClick={() => { setQuestion(q); onAsk(q) }}>{q}<ArrowUpRight size={14}/></button>)}</div></div><form className="chat-composer" onSubmit={e => { e.preventDefault(); onAsk(question); setQuestion('') }}><textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask a question about your workspace..." rows={2}/><div><span><LockKeyhole size={12}/> Your workspace data stays private</span><Button variant="primary" disabled={!question.trim()}><Send size={15}/> Send</Button></div></form></Panel><Panel className="chat-side"><h3>Conversation history</h3><p className="muted">Your recent conversations will appear here.</p><EmptyState icon={MessageSquare} title="No conversations yet" description="Start a conversation to see it listed here."/></Panel></div></>
+type SearchResult = {
+  chunk_id: string
+  document_id: string
+  document_name: string
+  chunk_index: number
+  content: string
+  similarity: number
 }
+type SearchResponse = { query: string; results: SearchResult[]; total: number }
+
+function AssistantPage({
+  initialQuestion,
+  onAsk,
+  loading,
+  results,
+  error,
+}: {
+  initialQuestion: string
+  onAsk: (q: string) => void
+  loading: boolean
+  results: SearchResult[]
+  error: string
+}) {
+  const [question, setQuestion] = useState(initialQuestion)
+  useEffect(() => { if (initialQuestion) setQuestion(initialQuestion) }, [initialQuestion])
+  return <>
+    <PageHeader eyebrow="INTELLIGENT SEARCH" title="AI assistant" description="Ask a question and find the most relevant answers in your team's indexed documents." action={<span className="online-pill"><i/> Search ready</span>}/>
+    <div className="assistant-layout">
+      <Panel className="chat-panel">
+        <div className="chat-top"><div className="chat-avatar"><Sparkles size={18}/></div><div><b>IntelliDesk knowledge search</b><small>Searches only your workspace's indexed documents</small></div><span className="online-pill"><i/> Connected</span></div>
+        {!results.length && !loading && !error ? <div className="chat-empty"><div className="chat-orb"><WandSparkles size={27}/></div><h2>Ask your knowledge base</h2><p>Enter a question below. IntelliDesk will search your uploaded documents and show the most relevant passages with their source files.</p><div className="chat-suggestions">{questions.map(q => <button key={q} onClick={() => { setQuestion(q); onAsk(q) }}>{q}<ArrowUpRight size={14}/></button>)}</div></div> : <div className="search-response-area">
+          {loading && <div className="search-loading"><span className="loading-spinner"/><div><b>Searching your knowledge base...</b><small>Generating a query embedding and comparing document vectors.</small></div></div>}
+          {error && <div className="search-error"><b>Search couldn't be completed</b><p>{error}</p></div>}
+          {!loading && !error && results.length === 0 && <div className="search-no-results"><Search size={22}/><b>No relevant passages found</b><p>Try rephrasing your question or upload and index more documents.</p></div>}
+          {!loading && !error && results.length > 0 && <div className="search-results">
+            <div className="search-result-heading"><div><span className="panel-kicker"><Sparkles size={13}/> KNOWLEDGE BASE RESULTS</span><h2>{results.length} relevant {results.length === 1 ? 'passage' : 'passages'} found</h2><p>These are retrieved excerpts from your documents, ranked by semantic similarity.</p></div></div>
+            {results.map((result, index) => <article className="search-result-card" key={result.chunk_id}><div className="search-result-meta"><span className="search-rank">#{index + 1} MATCH</span><span className="similarity-pill">{Math.round(result.similarity * 100)}% similarity</span></div><p>{result.content}</p><div className="search-source"><FileText size={14}/><span>{result.document_name}</span><small>Chunk {result.chunk_index + 1}</small></div></article>)}
+          </div>}
+        </div>}
+        <form className="chat-composer" onSubmit={e => { e.preventDefault(); onAsk(question) }}>
+          <textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask a question about your workspace..." rows={2}/>
+          <div><span><LockKeyhole size={12}/> Results are restricted to your workspace</span><Button variant="primary" disabled={!question.trim() || loading}><Send size={15}/>{loading ? 'Searching...' : 'Search'}</Button></div>
+        </form>
+      </Panel>
+      <Panel className="chat-side"><h3>Search tips</h3><p className="muted">Ask specific questions using the terms your documents are likely to contain.</p><div className="search-tip-list"><div><b>Be specific</b><p>Ask “What are our office hours?” instead of “hours”.</p></div><div><b>Use natural language</b><p>Phrase questions as you would ask a teammate.</p></div><div><b>Check the source</b><p>Each result includes its original document and matching passage.</p></div></div></Panel>
+    </div>
+  </>
+}
+
 function KnowledgePage({ docs, onNavigate, onUpload }: { docs: Doc[]; onNavigate: (p: PageKey) => void; onUpload: () => void }) {
   return <><PageHeader eyebrow="ORGANIZE YOUR COMPANY KNOWLEDGE" title="Knowledge base" description="Manage the information your AI assistant can use to answer questions." action={<Button variant="primary" onClick={onUpload}><Plus size={16}/> Add source</Button>}/><div className="knowledge-cards"><div className="knowledge-card"><span className="knowledge-icon purple"><FolderOpen size={20}/></span><div><b>All knowledge</b><strong>{docs.length}</strong><small>Documents and sources</small></div><ArrowRight size={16}/></div><div className="knowledge-card"><span className="knowledge-icon blue"><FileText size={20}/></span><div><b>Indexed content</b><strong>{docs.filter(d => d.status === 'Indexed').length}</strong><small>Ready for AI search</small></div><ArrowRight size={16}/></div><div className="knowledge-card"><span className="knowledge-icon amber"><Clock3 size={20}/></span><div><b>Processing</b><strong>{docs.filter(d => d.status === 'Processing').length}</strong><small>Being prepared</small></div><ArrowRight size={16}/></div></div><Panel><div className="panel-title-row"><div><h2>Knowledge sources</h2><p>Browse all content connected to your workspace.</p></div><Button onClick={() => onNavigate('Documents')}>Manage documents <ArrowRight size={14}/></Button></div><DocumentsTable docs={docs} onSelect={() => onNavigate('Documents')}/></Panel><Panel className="knowledge-tip"><div className="tip-icon"><Sparkles size={19}/></div><div><b>Build a better knowledge base</b><p>Use clear, current documents with descriptive titles. Your assistant can only answer from content that has been added and indexed.</p></div></Panel></>
 }
@@ -105,6 +150,9 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   const [searchOpen, setSearchOpen] = useState(false)
   const [mobileNav, setMobileNav] = useState(false)
   const [chatQuestion, setChatQuestion] = useState('')
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([])
+  const [searchLoading, setSearchLoading] = useState(false)
+  const [searchError, setSearchError] = useState('')
   const [uploadName, setUploadName] = useState('')
   const token = localStorage.getItem('intellidesk_token') || ''
   async function loadDocuments() {
@@ -130,11 +178,33 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   const allItems = useMemo(() => navigation.flatMap(g => g.items), [])
   function notify(message: string) { setToast(message); window.setTimeout(() => setToast(''), 2800) }
   function navigate(next: PageKey) { setPage(next); setMobileNav(false) }
-  function openAssistant(q: string) { setChatQuestion(q); setPage('AI assistant'); notify('Assistant interface is ready. Connect the AI service to receive answers.') }
+  async function openAssistant(q: string) {
+    const cleanQuestion = q.trim()
+    setPage('AI assistant')
+    setChatQuestion(cleanQuestion)
+    if (!cleanQuestion) return
+    setSearchLoading(true)
+    setSearchError('')
+    setSearchResults([])
+    try {
+      const response = await fetch(API_URL + '/api/v1/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ query: cleanQuestion, top_k: 5 }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.detail || 'Semantic search failed')
+      setSearchResults((data as SearchResponse).results || [])
+    } catch (error) {
+      setSearchError(error instanceof Error ? error.message : 'Could not search your knowledge base')
+    } finally {
+      setSearchLoading(false)
+    }
+  }
   function renderPage() {
     switch (page) {
       case 'Overview': return <OverviewPage user={user} docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)} onAsk={openAssistant}/>
-      case 'AI assistant': return <AssistantPage onAsk={q => { setChatQuestion(q); notify('AI responses will be enabled in the RAG integration phase.') }}/>
+      case 'AI assistant': return <AssistantPage initialQuestion={chatQuestion} onAsk={openAssistant} loading={searchLoading} results={searchResults} error={searchError}/>
       case 'Knowledge base': return <KnowledgePage docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)}/>
       case 'Documents': return <DocumentsPage docs={docs} onUpload={() => setUploadOpen(true)} onSelect={setSelectedDoc}/>
       case 'Team members': return <TeamPage user={user}/>
