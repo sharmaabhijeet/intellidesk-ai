@@ -156,7 +156,7 @@ function DocumentsPage({ docs, onUpload, onSelect }: { docs: Doc[]; onUpload: ()
   const [filter, setFilter] = useState('All')
   const [query, setQuery] = useState('')
   const visible = docs.filter(d => (filter === 'All' || d.status === filter) && d.name.toLowerCase().includes(query.toLowerCase()))
-  return <><PageHeader eyebrow="CONTENT LIBRARY" title="Documents" description="Upload, organize, and monitor the files in your knowledge base." action={<Button variant="primary" onClick={onUpload}><UploadCloud size={16}/> Upload documents</Button>}/><div className="document-summary"><div><span>Total files</span><b>{docs.length}</b></div><div><span>Indexed</span><b>{docs.filter(d => d.status === 'Indexed').length}</b></div><div><span>Processing</span><b>{docs.filter(d => d.status === 'Processing').length}</b></div><div><span>Failed</span><b>{docs.filter(d => d.status === 'Failed').length}</b></div></div><Panel><div className="toolbar"><div className="inline-search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search documents..."/></div><div className="toolbar-actions"><div className="filter-control"><Filter size={14}/><select value={filter} onChange={e => setFilter(e.target.value)}><option>All</option><option>Indexed</option><option>Processing</option><option>Failed</option></select></div><Button><SlidersHorizontal size={15}/> Filters</Button></div></div>{visible.length ? <DocumentsTable docs={visible} onSelect={onSelect}/> : <EmptyState icon={FileText} title="No documents found" description="Try changing your search or status filter."/>}</Panel><div className="upload-guidance"><div><ShieldCheck size={18}/><span><b>Supported formats</b><small>PDF, DOCX and TXT · Maximum 20 MB per file (demo UI)</small></span></div><span>Secure workspace storage</span></div></>
+  return <><PageHeader eyebrow="CONTENT LIBRARY" title="Documents" description="Upload, organize, and monitor the files in your knowledge base." action={<Button variant="primary" onClick={onUpload}><UploadCloud size={16}/> Upload documents</Button>}/><div className="document-summary"><div><span>Total files</span><b>{docs.length}</b></div><div><span>Indexed</span><b>{docs.filter(d => d.status === 'Indexed').length}</b></div><div><span>Processing</span><b>{docs.filter(d => d.status === 'Processing').length}</b></div><div><span>Failed</span><b>{docs.filter(d => d.status === 'Failed').length}</b></div></div><Panel><div className="toolbar"><div className="inline-search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search documents..."/></div><div className="toolbar-actions"><div className="filter-control"><Filter size={14}/><select value={filter} onChange={e => setFilter(e.target.value)}><option>All</option><option>Indexed</option><option>Processing</option><option>Failed</option></select></div><Button><SlidersHorizontal size={15}/> Filters</Button></div></div>{visible.length ? <DocumentsTable docs={visible} onSelect={onSelect}/> : <EmptyState icon={FileText} title="No documents found" description="Try changing your search or status filter."/>}</Panel><div className="upload-guidance"><div><ShieldCheck size={18}/><span><b>Supported formats</b><small>PDF, DOCX, TXT and images · Maximum 20 MB per file</small></span></div><span>Secure workspace storage</span></div></>
 }
 function TeamPage({ members, loading, error }: { members: TeamMember[]; loading: boolean; error: string }) {
   return <>
@@ -185,6 +185,12 @@ function SettingsPage({ user, workspace, onLogout }: { user: AuthUser; workspace
 function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Workspace | null; onLogout: () => void }) {
   const [page, setPage] = useState<PageKey>('Overview')
   const [docs, setDocs] = useState<Doc[]>([])
+  const [dashboardSummary, setDashboardSummary] = useState<DashboardSummary | null>(null)
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
+  const [teamLoading, setTeamLoading] = useState(false)
+  const [teamError, setTeamError] = useState('')
+  const [dashboardLoading, setDashboardLoading] = useState(true)
+  const [dashboardError, setDashboardError] = useState('')
   const [documentsLoading, setDocumentsLoading] = useState(true)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -211,6 +217,28 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
     finally { setDocumentsLoading(false) }
   }
   useEffect(() => { void loadDocuments() }, [])
+  async function loadDashboardSummary() {
+    setDashboardLoading(true)
+    try {
+      const response = await fetch(API_URL + '/api/v1/dashboard/summary', { headers: { Authorization: 'Bearer ' + token } })
+      if (!response.ok) throw new Error('Could not load live workspace metrics')
+      setDashboardSummary(await response.json() as DashboardSummary)
+      setDashboardError('')
+    } catch (error) { setDashboardError(error instanceof Error ? error.message : 'Could not load dashboard') }
+    finally { setDashboardLoading(false) }
+  }
+  async function loadTeamMembers() {
+    setTeamLoading(true)
+    try {
+      const response = await fetch(API_URL + '/api/v1/team/members', { headers: { Authorization: 'Bearer ' + token } })
+      if (!response.ok) throw new Error('Could not load workspace members')
+      const data = await response.json() as { items: TeamMember[] }
+      setTeamMembers(data.items)
+      setTeamError('')
+    } catch (error) { setTeamError(error instanceof Error ? error.message : 'Could not load members') }
+    finally { setTeamLoading(false) }
+  }
+  useEffect(() => { void loadDashboardSummary(); void loadTeamMembers() }, [])
   async function loadConversations() {
     try {
       const response = await fetch(API_URL + '/api/v1/chat/conversations', { headers: { Authorization: 'Bearer ' + token } })
@@ -246,13 +274,13 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   async function uploadSelectedFile() {
     if (!selectedFile) return
     setUploading(true)
-    try { const body = new FormData(); body.append('file', selectedFile); const response = await fetch(API_URL + '/api/v1/documents', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Upload failed'); setDocs(old => [mapApiDocument(data as ApiDocument), ...old]); setSelectedFile(null); setUploadOpen(false); notify('Document uploaded and text extracted successfully') }
+    try { const body = new FormData(); body.append('file', selectedFile); const response = await fetch(API_URL + '/api/v1/documents', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Upload failed'); setDocs(old => [mapApiDocument(data as ApiDocument), ...old]); setSelectedFile(null); setUploadOpen(false); void loadDashboardSummary(); notify('File uploaded and processed successfully') }
     catch (error) { notify(error instanceof Error ? error.message : 'Upload failed') }
     finally { setUploading(false) }
   }
   async function removeDocument(doc: Doc) {
     if (!doc.id) return
-    try { const response = await fetch(API_URL + '/api/v1/documents/' + doc.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } }); if (!response.ok) throw new Error('Could not delete document'); setDocs(old => old.filter(item => item.id !== doc.id)); setSelectedDoc(null); notify('Document deleted') }
+    try { const response = await fetch(API_URL + '/api/v1/documents/' + doc.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } }); if (!response.ok) throw new Error('Could not delete document'); setDocs(old => old.filter(item => item.id !== doc.id)); setSelectedDoc(null); void loadDashboardSummary(); notify('Document deleted') }
     catch (error) { notify(error instanceof Error ? error.message : 'Delete failed') }
   }
   const currentPage = page
@@ -294,12 +322,12 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   }
   function renderPage() {
     switch (page) {
-      case 'Overview': return <OverviewPage user={user} docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)} onAsk={openAssistant}/>
+      case 'Overview': return <OverviewPage user={user} docs={docs} summary={dashboardSummary} onNavigate={navigate} onUpload={() => setUploadOpen(true)} onAsk={openAssistant}/>
       case 'AI assistant': return <AssistantPage initialQuestion={chatQuestion} onAsk={openAssistant} loading={searchLoading} results={searchResults} answer={chatAnswer} sources={chatSources} error={searchError} docs={docs} onUpload={() => setUploadOpen(true)} messages={chatMessages} conversations={chatConversations} activeConversationId={activeConversationId} onSelectConversation={selectConversation} onNewConversation={startNewConversation}/>
       case 'Knowledge base': return <KnowledgePage docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)}/>
       case 'Documents': return <DocumentsPage docs={docs} onUpload={() => setUploadOpen(true)} onSelect={setSelectedDoc}/>
-      case 'Team members': return <TeamPage user={user}/>
-      case 'Usage & analytics': return <AnalyticsPage/>
+      case 'Team members': return <TeamPage members={teamMembers} loading={teamLoading} error={teamError}/>
+      case 'Usage & analytics': return <AnalyticsPage summary={dashboardSummary} loading={dashboardLoading} error={dashboardError}/>
       case 'Settings': return <SettingsPage user={user} workspace={workspace} onLogout={onLogout}/>
     }
   }
@@ -314,7 +342,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
     <main className="main-content"><header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={() => setMobileNav(!mobileNav)}><Command size={18}/></button><div className="breadcrumbs">{workspace?.name || 'Workspace'} <span>/</span> <b>{currentPage}</b></div></div><div className="top-actions"><button className="search-button" onClick={() => setSearchOpen(true)}><Search size={16}/><span>Search anything...</span><kbd>⌘ K</kbd></button><button className="icon-button notification" onClick={() => notify('You are all caught up')}><Bell size={18}/><i/></button><div className="top-avatar">{initials(user.full_name)}</div></div></header>
       <div className="page-wrap">{documentsLoading && <div className="demo-banner">Loading your workspace documents...</div>}{renderPage()}<footer>© 2026 IntelliDesk AI <span>Built for teams that know more, together.</span></footer></div>
     </main>
-    {uploadOpen && <Modal title="Upload documents" description="Add a PDF, DOCX or TXT file to your workspace." onClose={() => { setUploadOpen(false); setSelectedFile(null) }}><div className="upload-dropzone"><UploadCloud size={28}/><b>{selectedFile ? selectedFile.name : 'Choose a document'}</b><p>PDF, DOCX or TXT · Maximum 20 MB</p><input type="file" accept=".pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => setSelectedFile(e.target.files?.[0] || null)}/><Button variant="primary" disabled={!selectedFile || uploading} onClick={() => void uploadSelectedFile()}>{uploading ? 'Uploading...' : 'Upload document'}</Button></div><p className="demo-note">Files are stored in your workspace and text is extracted for the upcoming AI search phase.</p></Modal>}
+    {uploadOpen && <Modal title="Upload documents" description="Add a PDF, DOCX or TXT file to your workspace." onClose={() => { setUploadOpen(false); setSelectedFile(null) }}><div className="upload-dropzone"><UploadCloud size={28}/><b>{selectedFile ? selectedFile.name : 'Choose a document'}</b><p>PDF, DOCX, TXT, PNG, JPG, WEBP · Maximum 20 MB</p><input type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg,.webp,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/png,image/jpeg,image/webp" onChange={e => setSelectedFile(e.target.files?.[0] || null)}/><Button variant="primary" disabled={!selectedFile || uploading} onClick={() => void uploadSelectedFile()}>{uploading ? 'Uploading...' : 'Upload document'}</Button></div><p className="demo-note">Files are stored securely. Images are analyzed by NVIDIA vision so you can ask questions about their contents.</p></Modal>}
     {selectedDoc && <Modal title="Document details" description="Review the file's current workspace status." onClose={() => setSelectedDoc(null)}><div className="document-detail"><div className="file-icon blue"><FileText size={22}/></div><div><b>{selectedDoc.name}</b><small>{selectedDoc.type} · {selectedDoc.size}</small></div></div><div className="detail-list"><div><span>Status</span><b>{selectedDoc.status}</b></div><div><span>Last updated</span><b>{selectedDoc.updated}</b></div><div><span>Workspace</span><b>{workspace?.name || 'My workspace'}</b></div></div><div className="modal-actions"><Button onClick={() => setSelectedDoc(null)}>Close</Button><Button variant="primary" onClick={() => void removeDocument(selectedDoc)}><Trash2 size={14}/> Delete document</Button></div></Modal>}
     {searchOpen && <Modal title="Search workspace" description="Find a page or document in your workspace." onClose={() => setSearchOpen(false)}><div className="inline-search search-modal"><Search size={17}/><input autoFocus placeholder="Search pages and documents..." onChange={e => setUploadName(e.target.value)}/></div><div className="quick-links">{allItems.filter(item => item.label.toLowerCase().includes(uploadName.toLowerCase())).map(item => <button key={item.label} onClick={() => { navigate(item.label); setSearchOpen(false); setUploadName('') }}><item.icon size={17}/>{item.label}<ArrowRight size={14}/></button>)}</div></Modal>}
     {toast && <div className="toast"><CheckCircle2 size={16}/>{toast}</div>}
