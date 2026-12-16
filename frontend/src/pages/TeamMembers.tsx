@@ -1,6 +1,6 @@
-import { FileText, ShieldCheck, Users } from 'lucide-react'
+import { ShieldCheck, Users } from 'lucide-react'
 import type { TeamMember } from '../types'
-import { Button, PageHeader, Panel, EmptyState, initials } from '../components/common'
+import { PageHeader, Panel, EmptyState, initials } from '../components/common'
 function TeamPage({ members, loading, error }: { members: TeamMember[]; loading: boolean; error: string }) {
   return <>
     <PageHeader eyebrow="COLLABORATION" title="Team members" description="People who currently have access to this workspace."/>
