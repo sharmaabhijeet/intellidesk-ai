@@ -422,10 +422,13 @@ export default function App() {
   useEffect(() => {
     const token = localStorage.getItem('intellidesk_token')
     if (!token) { setChecking(false); return }
-    Promise.all([fetch(API_URL + '/api/v1/auth/me', { headers: { Authorization: 'Bearer ' + token } }), fetch(API_URL + '/api/v1/auth/workspace', { headers: { Authorization: 'Bearer ' + token } })])
+    Promise.all([apiFetch(API_URL + '/api/v1/auth/me'), apiFetch(API_URL + '/api/v1/auth/workspace')])
       .then(async ([ur, wr]) => { if (!ur.ok) throw new Error('Session expired'); const u = await ur.json() as AuthUser; const w = wr.ok ? await wr.json() as Workspace : null; setUser(u); setWorkspace(w) })
       .catch(() => { localStorage.removeItem('intellidesk_token'); localStorage.removeItem('intellidesk_refresh_token'); setUser(null); setWorkspace(null) })
       .finally(() => setChecking(false))
+    const onExpired = () => { localStorage.removeItem('intellidesk_token'); localStorage.removeItem('intellidesk_refresh_token'); setUser(null); setWorkspace(null) }
+    window.addEventListener('intellidesk:session-expired', onExpired)
+    return () => window.removeEventListener('intellidesk:session-expired', onExpired)
   }, [])
   function logout() { localStorage.removeItem('intellidesk_token'); localStorage.removeItem('intellidesk_refresh_token'); setUser(null); setWorkspace(null) }
   if (checking) return <main className="auth-page"><div className="session-loading"><span className="loading-spinner"/> Checking your secure session...</div></main>
