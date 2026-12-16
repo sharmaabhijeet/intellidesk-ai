@@ -1,4 +1,6 @@
-import { ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, FileText, MessageSquare, Plus, Send, Sparkles, UploadCloud, DashboardSummary, Doc, PageHeader, StatCard, Panel, EmptyState, DocumentsTable, ActivityItem, questions } from '../components/common'
+import { Activity, ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, FileText, MessageSquare, Plus, Send, Sparkles, UploadCloud, Zap } from 'lucide-react'
+import type { AuthUser, DashboardSummary, Doc, PageKey } from '../types'
+import { Button, PageHeader, StatCard, Panel, EmptyState, DocumentsTable, ActivityItem, questions } from '../components/common'
 function OverviewPage({ user, docs, summary, onNavigate, onUpload, onAsk }: { user: AuthUser; docs: Doc[]; summary: DashboardSummary | null; onNavigate: (page: PageKey) => void; onUpload: () => void; onAsk: (q: string) => void }) {
   const promptId = "overview-question"
   const recentDocs = docs.slice(0, 4)
