@@ -14,6 +14,7 @@ class MessageSource(Base):
     document_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False)
     chunk_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("document_chunks.id", ondelete="CASCADE"), nullable=False)
     citation: Mapped[int] = mapped_column(Integer, nullable=False)
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     similarity: Mapped[float] = mapped_column(Float, nullable=False)
     document_name: Mapped[str] = mapped_column(String(255), nullable=False)
     excerpt: Mapped[str] = mapped_column(String(5000), nullable=False)
