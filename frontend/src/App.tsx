@@ -1,4 +1,17 @@
 import { useEffect, useState } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import { Activity, ArrowRight, ArrowUpRight, BookOpen, Check, CheckCircle2, Clock3, File, FileText, Filter, FolderOpen, LockKeyhole, LogOut, Mail, MessageSquare, MoreHorizontal, Plus, Search, Send, Settings, ShieldCheck, Sparkles, UploadCloud, Users, WandSparkles, X, Zap, BarChart3, Bell, SlidersHorizontal, UserRound, Trash2, ChevronDown, Command, CircleHelp } from 'lucide-react'
+import type { AuthUser, Workspace, DashboardSummary, TeamMember, PageKey, Doc, ApiDocument, SearchResult, ChatSource, ChatResponse, ChatMessage, ChatConversation } from './types'
+import { Button, PageHeader, StatCard, Panel, EmptyState, Modal, DocumentsTable, initials, questions } from './components/common'
+import { OverviewPage } from './pages/Overview'
+import { AssistantPage } from './pages/Assistant'
+import { KnowledgePage } from './pages/KnowledgeBase'
+import { DocumentsPage } from './pages/Documents'
+import { TeamPage } from './pages/TeamMembers'
+import { AnalyticsPage } from './pages/Analytics'
+import { SettingsPage } from './pages/Settings'
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 function mapApiDocument(d: ApiDocument): Doc { return { id: d.id, name: d.original_filename, type: d.file_extension.replace('.', '').toUpperCase(), size: `${(d.file_size / 1024 / 1024).toFixed(2)} MB`, updated: new Date(d.updated_at).toLocaleString(), status: d.status === 'indexed' ? 'Indexed' : ['failed','embedding_failed'].includes(d.status) ? 'Failed' : d.status === 'needs_review' ? 'Needs review' : 'Processing', color: d.file_extension === '.pdf' ? 'rose' : d.file_extension === '.docx' ? 'blue' : ['.png','.jpg','.jpeg','.webp'].includes(d.file_extension) ? 'green' : 'violet' } }
 function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Workspace | null; onLogout: () => void }) {
   const routerNavigate = useNavigate()
