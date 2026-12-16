@@ -13,6 +13,7 @@ from app.models.membership import Membership
 from app.models.user import User
 from app.schemas.document import DocumentListResponse, DocumentResponse
 from app.services.document_processing import extract_text
+from app.services.document_indexing import index_document
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
@@ -81,11 +82,24 @@ async def upload_document(
             file_size=size,
             storage_path=str(destination),
             extracted_text=extracted,
-            status="indexed" if extracted.strip() else "needs_review",
+            status="processing" if extracted.strip() else "needs_review",
         )
         db.add(document)
         db.commit()
         db.refresh(document)
+
+        if extracted.strip():
+            try:
+                chunk_count = await index_document(db, document)
+                document.status = "indexed" if chunk_count else "needs_review"
+                document.processing_error = None
+            except Exception as indexing_error:
+                # Keep the uploaded file and extracted text even if embedding generation fails.
+                document.status = "embedding_failed"
+                document.processing_error = str(indexing_error)[:1000]
+            db.commit()
+            db.refresh(document)
+
         return to_response(document)
     except HTTPException:
         destination.unlink(missing_ok=True)
