@@ -28,7 +28,10 @@ class DocumentChunk(Base):
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     token_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Legacy 1536-dimension embeddings are retained for existing indexed documents.
     embedding: Mapped[list[float] | None] = mapped_column(Vector(1536), nullable=True)
+    # NVIDIA Nemotron 3.5 Embed 1B native 2048-dimension vectors.
+    embedding_nvidia: Mapped[list[float] | None] = mapped_column(Vector(2048), nullable=True)
     embedding_model: Mapped[str] = mapped_column(String(100), nullable=False, default="text-embedding-3-small")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
