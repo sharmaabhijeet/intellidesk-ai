@@ -12,6 +12,9 @@ import { TeamPage } from './pages/TeamMembers'
 import { AnalyticsPage } from './pages/Analytics'
 import { SettingsPage } from './pages/Settings'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+
+// Backend API base URL. Override with VITE_API_URL in frontend/.env when needed.
+const API_URL = ((import.meta as ImportMeta & { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
 function mapApiDocument(d: ApiDocument): Doc { return { id: d.id, name: d.original_filename, type: d.file_extension.replace('.', '').toUpperCase(), size: `${(d.file_size / 1024 / 1024).toFixed(2)} MB`, updated: new Date(d.updated_at).toLocaleString(), status: d.status === 'indexed' ? 'Indexed' : ['failed','embedding_failed'].includes(d.status) ? 'Failed' : d.status === 'needs_review' ? 'Needs review' : 'Processing', color: d.file_extension === '.pdf' ? 'rose' : d.file_extension === '.docx' ? 'blue' : ['.png','.jpg','.jpeg','.webp'].includes(d.file_extension) ? 'green' : 'violet' } }
 function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Workspace | null; onLogout: () => void }) {
   const routerNavigate = useNavigate()
