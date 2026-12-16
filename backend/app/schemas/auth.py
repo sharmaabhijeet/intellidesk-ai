@@ -34,3 +34,7 @@ class WorkspaceResponse(BaseModel):
     name: str
     slug: str
     role: str
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str = Field(min_length=20)
