@@ -1,0 +1,13 @@
+export type AuthUser = { id: string; email: string; full_name: string; is_active: boolean }
+export type Workspace = { id: string; name: string; slug: string; role: string }
+export type DashboardSummary = { documents_total: number; documents_indexed: number; documents_processing: number; documents_failed: number; conversations_total: number; questions_total: number; questions_this_month: number; workspace_members: number; activity: { type: string; title: string; detail: string; created_at: string | null }[]; metrics_note: string }
+export type TeamMember = { id: string; user_id: string; full_name: string; email: string; role: string; is_active: boolean }
+export type PageKey = 'Overview' | 'AI assistant' | 'Knowledge base' | 'Documents' | 'Team members' | 'Usage & analytics' | 'Settings'
+export type Doc = { id?: string; name: string; type: string; size: string; updated: string; status: 'Indexed' | 'Processing' | 'Failed' | 'Needs review'; color: string }
+export type ApiDocument = { id: string; original_filename: string; content_type: string; file_extension: string; file_size: number; status: string; created_at: string; updated_at: string; extracted_characters: number }
+export type SearchResult = { chunk_id: string; document_id: string; document_name: string; chunk_index: number; content: string; similarity: number }
+export type SearchResponse = { query: string; results: SearchResult[]; total: number }
+export type ChatSource = { citation: number; document_id: string; document_name: string; chunk_id: string; chunk_index: number; excerpt: string; similarity: number }
+export type ChatResponse = { question: string; answer: string; sources: ChatSource[]; model: string; conversation_id: string; user_message_id: string; assistant_message_id: string }
+export type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; created_at: string | null; sources: ChatSource[] }
+export type ChatConversation = { id: string; title: string; created_at: string | null; updated_at: string | null }
