@@ -74,31 +74,38 @@ type SearchResult = {
   similarity: number
 }
 type SearchResponse = { query: string; results: SearchResult[]; total: number }
+type ChatSource = { citation: number; document_id: string; document_name: string; chunk_id: string; chunk_index: number; excerpt: string; similarity: number }
+type ChatResponse = { question: string; answer: string; sources: ChatSource[]; model: string }
 
 function AssistantPage({
   initialQuestion,
   onAsk,
   loading,
   results,
+  answer,
+  sources,
   error,
 }: {
   initialQuestion: string
   onAsk: (q: string) => void
   loading: boolean
   results: SearchResult[]
+  answer: string
+  sources: ChatSource[]
   error: string
 }) {
   const [question, setQuestion] = useState(initialQuestion)
   useEffect(() => { if (initialQuestion) setQuestion(initialQuestion) }, [initialQuestion])
   return <>
-    <PageHeader eyebrow="INTELLIGENT SEARCH" title="AI assistant" description="Ask a question and find the most relevant answers in your team's indexed documents." action={<span className="online-pill"><i/> Search ready</span>}/>
+    <PageHeader eyebrow="INTELLIGENT SEARCH" title="AI assistant" description="Ask questions and get grounded answers from your team's documents." action={<span className="online-pill"><i/> AI assistant ready</span>}/>
     <div className="assistant-layout">
       <Panel className="chat-panel">
-        <div className="chat-top"><div className="chat-avatar"><Sparkles size={18}/></div><div><b>IntelliDesk knowledge search</b><small>Searches only your workspace's indexed documents</small></div><span className="online-pill"><i/> Connected</span></div>
-        {!results.length && !loading && !error ? <div className="chat-empty"><div className="chat-orb"><WandSparkles size={27}/></div><h2>Ask your knowledge base</h2><p>Enter a question below. IntelliDesk will search your uploaded documents and show the most relevant passages with their source files.</p><div className="chat-suggestions">{questions.map(q => <button key={q} onClick={() => { setQuestion(q); onAsk(q) }}>{q}<ArrowUpRight size={14}/></button>)}</div></div> : <div className="search-response-area">
-          {loading && <div className="search-loading"><span className="loading-spinner"/><div><b>Searching your knowledge base...</b><small>Generating a query embedding and comparing document vectors.</small></div></div>}
+        <div className="chat-top"><div className="chat-avatar"><Sparkles size={18}/></div><div><b>IntelliDesk AI</b><small>Answers grounded in your workspace knowledge</small></div><span className="online-pill"><i/> Connected</span></div>
+        {!results.length && !loading && !error ? <div className="chat-empty"><div className="chat-orb"><WandSparkles size={27}/></div><h2>Ask your knowledge base</h2><p>Ask a question and IntelliDesk will retrieve relevant passages, then generate an answer with document citations.</p><div className="chat-suggestions">{questions.map(q => <button key={q} onClick={() => { setQuestion(q); onAsk(q) }}>{q}<ArrowUpRight size={14}/></button>)}</div></div> : <div className="search-response-area">
+          {loading && <div className="search-loading"><span className="loading-spinner"/><div><b>Thinking with your knowledge base...</b><small>Retrieving relevant passages and generating a grounded answer.</small></div></div>}
           {error && <div className="search-error"><b>Search couldn't be completed</b><p>{error}</p></div>}
-          {!loading && !error && results.length === 0 && <div className="search-no-results"><Search size={22}/><b>No relevant passages found</b><p>Try rephrasing your question or upload and index more documents.</p></div>}
+          {!loading && !error && answer && <div className="search-results"><div className="search-result-heading"><div><span className="panel-kicker"><Sparkles size={13}/> INTELLIDESK ANSWER</span><h2>Here is what I found</h2></div></div><article className="search-result-card"><p>{answer}</p></article>{sources.length > 0 && <div className="search-result-heading"><div><span className="panel-kicker"><FileText size={13}/> SOURCES</span></div></div>}{sources.map(source => <article className="search-result-card" key={source.chunk_id}><div className="search-result-meta"><span className="search-rank">[{source.citation}] {source.document_name}</span><span className="similarity-pill">{Math.round(source.similarity * 100)}% match</span></div><p>{source.excerpt}</p><div className="search-source"><FileText size={14}/><span>{source.document_name}</span><small>Chunk {source.chunk_index + 1}</small></div></article>)}</div>}
+          {!loading && !error && !answer && results.length === 0 && <div className="search-no-results"><Search size={22}/><b>No answer available</b><p>Try another question or add relevant documents.</p></div>}
           {!loading && !error && results.length > 0 && <div className="search-results">
             <div className="search-result-heading"><div><span className="panel-kicker"><Sparkles size={13}/> KNOWLEDGE BASE RESULTS</span><h2>{results.length} relevant {results.length === 1 ? 'passage' : 'passages'} found</h2><p>These are retrieved excerpts from your documents, ranked by semantic similarity.</p></div></div>
             {results.map((result, index) => <article className="search-result-card" key={result.chunk_id}><div className="search-result-meta"><span className="search-rank">#{index + 1} MATCH</span><span className="similarity-pill">{Math.round(result.similarity * 100)}% similarity</span></div><p>{result.content}</p><div className="search-source"><FileText size={14}/><span>{result.document_name}</span><small>Chunk {result.chunk_index + 1}</small></div></article>)}
@@ -106,10 +113,10 @@ function AssistantPage({
         </div>}
         <form className="chat-composer" onSubmit={e => { e.preventDefault(); onAsk(question) }}>
           <textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask a question about your workspace..." rows={2}/>
-          <div><span><LockKeyhole size={12}/> Results are restricted to your workspace</span><Button variant="primary" disabled={!question.trim() || loading}><Send size={15}/>{loading ? 'Searching...' : 'Search'}</Button></div>
+          <div><span><LockKeyhole size={12}/> Answers use your workspace documents</span><Button variant="primary" disabled={!question.trim() || loading}><Send size={15}/>{loading ? 'Thinking...' : 'Ask IntelliDesk'}</Button></div>
         </form>
       </Panel>
-      <Panel className="chat-side"><h3>Search tips</h3><p className="muted">Ask specific questions using the terms your documents are likely to contain.</p><div className="search-tip-list"><div><b>Be specific</b><p>Ask “What are our office hours?” instead of “hours”.</p></div><div><b>Use natural language</b><p>Phrase questions as you would ask a teammate.</p></div><div><b>Check the source</b><p>Each result includes its original document and matching passage.</p></div></div></Panel>
+      <Panel className="chat-side"><h3>Search tips</h3><p className="muted">Ask specific questions using the terms your documents are likely to contain.</p><div className="search-tip-list"><div><b>Be specific</b><p>Ask “What are our office hours?” instead of “hours”.</p></div><div><b>Use natural language</b><p>Phrase questions as you would ask a teammate.</p></div><div><b>Check the citations</b><p>Every answer includes the document passages used to support it.</p></div></div></Panel>
     </div>
   </>
 }
@@ -151,6 +158,8 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   const [mobileNav, setMobileNav] = useState(false)
   const [chatQuestion, setChatQuestion] = useState('')
   const [searchResults, setSearchResults] = useState<SearchResult[]>([])
+  const [chatAnswer, setChatAnswer] = useState('')
+  const [chatSources, setChatSources] = useState<ChatSource[]>([])
   const [searchLoading, setSearchLoading] = useState(false)
   const [searchError, setSearchError] = useState('')
   const [uploadName, setUploadName] = useState('')
@@ -186,15 +195,19 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
     setSearchLoading(true)
     setSearchError('')
     setSearchResults([])
+    setChatAnswer('')
+    setChatSources([])
     try {
-      const response = await fetch(API_URL + '/api/v1/search', {
+      const response = await fetch(API_URL + '/api/v1/chat/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ query: cleanQuestion, top_k: 5 }),
+        body: JSON.stringify({ question: cleanQuestion, top_k: 5 }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.detail || 'Semantic search failed')
-      setSearchResults((data as SearchResponse).results || [])
+      const chat = data as ChatResponse
+      setChatAnswer(chat.answer || '')
+      setChatSources(chat.sources || [])
     } catch (error) {
       setSearchError(error instanceof Error ? error.message : 'Could not search your knowledge base')
     } finally {
@@ -204,7 +217,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   function renderPage() {
     switch (page) {
       case 'Overview': return <OverviewPage user={user} docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)} onAsk={openAssistant}/>
-      case 'AI assistant': return <AssistantPage initialQuestion={chatQuestion} onAsk={openAssistant} loading={searchLoading} results={searchResults} error={searchError}/>
+      case 'AI assistant': return <AssistantPage initialQuestion={chatQuestion} onAsk={openAssistant} loading={searchLoading} results={searchResults} answer={chatAnswer} sources={chatSources} error={searchError}/>
       case 'Knowledge base': return <KnowledgePage docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)}/>
       case 'Documents': return <DocumentsPage docs={docs} onUpload={() => setUploadOpen(true)} onSelect={setSelectedDoc}/>
       case 'Team members': return <TeamPage user={user}/>
