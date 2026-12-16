@@ -270,20 +270,66 @@ async def ask_knowledge_base(
                 "the available documents do not contain enough information."
             )
 
+        chat_messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            *history,
+            {"role": "user", "content": final_user_content},
+        ]
+
+        # Hosted inference can occasionally return an empty assistant message.
+        # Retry once with a larger output budget and log provider finish metadata.
         completion = await client.chat.completions.create(
             model=settings.NVIDIA_CHAT_MODEL,
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                *history,
-                {"role": "user", "content": final_user_content},
-            ],
+            messages=chat_messages,
             temperature=0.2,
-            max_tokens=700,
+            max_tokens=1200,
             stream=False,
         )
-        answer = completion.choices[0].message.content
-        if not answer or not answer.strip():
-            raise RuntimeError("NVIDIA chat model returned an empty answer")
+        choice = completion.choices[0] if completion.choices else None
+        answer_content = choice.message.content if choice and choice.message else None
+
+        if isinstance(answer_content, list):
+            answer = "".join(
+                part.get("text", "") if isinstance(part, dict) else getattr(part, "text", "")
+                for part in answer_content
+            )
+        else:
+            answer = answer_content or ""
+
+        if not answer.strip():
+            logger.warning(
+                "NVIDIA returned an empty answer (model=%s, finish_reason=%s, prompt_tokens=%s, completion_tokens=%s)",
+                settings.NVIDIA_CHAT_MODEL,
+                choice.finish_reason if choice else "no_choice",
+                completion.usage.prompt_tokens if completion.usage else None,
+                completion.usage.completion_tokens if completion.usage else None,
+            )
+            retry = await client.chat.completions.create(
+                model=settings.NVIDIA_CHAT_MODEL,
+                messages=chat_messages,
+                temperature=0.1,
+                max_tokens=1800,
+                stream=False,
+            )
+            retry_choice = retry.choices[0] if retry.choices else None
+            retry_content = retry_choice.message.content if retry_choice and retry_choice.message else None
+            if isinstance(retry_content, list):
+                answer = "".join(
+                    part.get("text", "") if isinstance(part, dict) else getattr(part, "text", "")
+                    for part in retry_content
+                )
+            else:
+                answer = retry_content or ""
+
+            if not answer.strip():
+                logger.error(
+                    "NVIDIA retry also returned an empty answer (finish_reason=%s)",
+                    retry_choice.finish_reason if retry_choice else "no_choice",
+                )
+                raise HTTPException(
+                    status_code=502,
+                    detail="The AI provider returned an empty response. Please try again in a moment.",
+                )
 
         user_message = Message(conversation_id=conversation.id, role="user", content=payload.question)
         assistant_message = Message(conversation_id=conversation.id, role="assistant", content=answer.strip())
