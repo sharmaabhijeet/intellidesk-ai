@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     NVIDIA_API_KEY: str = ""
     NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
     NVIDIA_EMBEDDING_MODEL: str = "nvidia/nemotron-3.5-embed-1b"
-    NVIDIA_EMBEDDING_DIMENSIONS: int = 1536
+    NVIDIA_EMBEDDING_DIMENSIONS: int = 2048
     NVIDIA_DECISION_MODEL: str = "nvidia/nemotron-3.5-decision-8b"
 
     DOCUMENT_STORAGE_DIR: str = "storage/documents"
