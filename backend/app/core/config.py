@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     NVIDIA_EMBEDDING_DIMENSIONS: int = 2048
     NVIDIA_DECISION_MODEL: str = "nvidia/nemotron-3.5-decision-8b"
     NVIDIA_CHAT_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    NVIDIA_MIN_RETRIEVAL_SIMILARITY: float = 0.12
 
     DOCUMENT_STORAGE_DIR: str = "storage/documents"
     JWT_SECRET_KEY: str = "CHANGE_THIS_TO_A_LONG_RANDOM_SECRET_BEFORE_DEPLOYMENT"
