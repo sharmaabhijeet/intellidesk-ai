@@ -10,7 +10,7 @@ import {
   BarChart3, Bot, SlidersHorizontal, UserRound, Trash2, Download, ExternalLink,
 } from 'lucide-react'
 import type { AuthUser, Workspace, DashboardSummary, TeamMember, Doc, SearchResult, ChatSource, ChatMessage, ChatConversation, PageKey } from '../types'
-import { Button, PageHeader, StatCard, Panel, EmptyState, DocumentsTable, ActivityItem, initials } from '../components/common'
+import { Button, PageHeader, StatCard, Panel, EmptyState, DocumentsTable, ActivityItem, initials, questions } from '../components/common'
 function OverviewPage({ user, docs, summary, onNavigate, onUpload, onAsk }: { user: AuthUser; docs: Doc[]; summary: DashboardSummary | null; onNavigate: (page: PageKey) => void; onUpload: () => void; onAsk: (q: string) => void }) {
   const promptId = "overview-question"
   const recentDocs = docs.slice(0, 4)
@@ -30,8 +30,5 @@ function OverviewPage({ user, docs, summary, onNavigate, onUpload, onAsk }: { us
     </div>
     <Panel className="documents-panel"><div className="panel-title-row"><div><h2>Recently added documents</h2><p>Your latest knowledge sources</p></div><button className="text-button" onClick={() => onNavigate("Documents")}>All documents <ArrowRight size={14}/></button></div>{recentDocs.length ? <DocumentsTable docs={recentDocs} onSelect={() => onNavigate("Documents")}/> : <EmptyState icon={FileText} title="No documents yet" description="Upload a PDF, Word file, text file or image to get started." action={<Button variant="primary" onClick={onUpload}>Upload a source</Button>}/>}</Panel>
   </>
-}
-function ActivityItem({ icon: Icon, tone, title, detail, time }: { icon: typeof FileText; tone: string; title: string; detail: string; time: string }) {
-  return <div className="activity-item"><span className={'activity-icon ' + tone}><Icon size={16}/></span><div><b>{title}</b><p>{detail}</p><small>{time}</small></div></div>
 }
 export { OverviewPage }
