@@ -110,7 +110,7 @@ async def index_document(db: Session, document: Document) -> int:
                         chunk_index=offset + local_index,
                         content=content,
                         token_count=max(1, len(content) // 4),
-                        embedding=embedding,
+                        embedding_nvidia=embedding,
                         embedding_model=settings.NVIDIA_EMBEDDING_MODEL,
                     )
                 )
