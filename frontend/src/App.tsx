@@ -82,16 +82,18 @@ type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; cr
 type ChatConversation = { id: string; title: string; created_at: string | null; updated_at: string | null }
 
 function AssistantPage({
-  initialQuestion, onAsk, loading, answer, sources, error,
+  initialQuestion, onAsk, loading, answer, sources, error, docs, onUpload,
   messages, conversations, activeConversationId, onSelectConversation, onNewConversation,
 }: {
   initialQuestion: string
-  onAsk: (q: string) => void
+  onAsk: (q: string, documentId?: string) => void
   loading: boolean
   results: SearchResult[]
   answer: string
   sources: ChatSource[]
   error: string
+  docs: Doc[]
+  onUpload: () => void
   messages: ChatMessage[]
   conversations: ChatConversation[]
   activeConversationId: string
@@ -99,13 +101,15 @@ function AssistantPage({
   onNewConversation: () => void
 }) {
   const [question, setQuestion] = useState(initialQuestion)
+  const [documentMenuOpen, setDocumentMenuOpen] = useState(false)
+  const [selectedDocumentId, setSelectedDocumentId] = useState('')
   useEffect(() => { if (initialQuestion) setQuestion(initialQuestion) }, [initialQuestion])
   return <>
     <PageHeader eyebrow="INTELLIGENT SEARCH" title="AI assistant" description="Ask questions and get grounded answers from your team's documents." action={<span className="online-pill"><i/> AI assistant ready</span>}/>
     <div className="assistant-layout">
       <Panel className="chat-panel">
         <div className="chat-top"><div className="chat-avatar"><Sparkles size={18}/></div><div><b>IntelliDesk AI</b><small>Answers grounded in your workspace knowledge</small></div><span className="online-pill"><i/> Connected</span></div>
-        {messages.length === 0 && !loading && !error ? <div className="chat-empty"><div className="chat-orb"><WandSparkles size={27}/></div><h2>Ask your knowledge base</h2><p>Ask a question and IntelliDesk will search your workspace, then write an answer with references to the original documents.</p><div className="chat-suggestions">{questions.map(q => <button key={q} onClick={() => { setQuestion(q); onAsk(q) }}>{q}<ArrowUpRight size={14}/></button>)}</div></div> : <div className="conversation-area">
+        {messages.length === 0 && !loading && !error ? <div className="chat-empty"><div className="chat-orb"><WandSparkles size={27}/></div><h2>Ask your knowledge base</h2><p>Ask a question and IntelliDesk will search your workspace, then write an answer with references to the original documents.</p><div className="chat-suggestions">{questions.map(q => <button key={q} onClick={() => { setQuestion(q); onAsk(q, selectedDocumentId || undefined) }}>{q}<ArrowUpRight size={14}/></button>)}</div></div> : <div className="conversation-area">
           {messages.map(message => <div className={"conversation-message " + (message.role === 'user' ? 'user-message' : 'assistant-message')} key={message.id}>
             <div className={"message-avatar " + (message.role === 'user' ? 'user-message-avatar' : 'assistant-message-avatar')}>{message.role === 'user' ? <UserRound size={16}/> : <Sparkles size={16}/>}</div>
             <div className="message-body">
@@ -119,9 +123,10 @@ function AssistantPage({
           {loading && <div className="conversation-message assistant-message"><div className="message-avatar assistant-message-avatar"><Sparkles size={16}/></div><div className="message-body"><span className="message-label">INTELLIDESK AI</span><div className="thinking-bubble"><span className="loading-spinner"/><div><b>Finding the best answer...</b><small>Searching your documents and preparing a response.</small></div></div></div></div>}
           {error && <div className="search-error"><b>We could not complete your request</b><p>{error}</p></div>}
         </div>}
-        <form className="chat-composer" onSubmit={e => { e.preventDefault(); const submitted = question.trim(); if (submitted) { onAsk(submitted); setQuestion("") } }}>
-          <textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask a question about your workspace..." rows={2}/>
-          <div><span><LockKeyhole size={12}/> Answers use your workspace documents</span><Button variant="primary" disabled={!question.trim() || loading}><Send size={15}/>{loading ? 'Thinking...' : 'Ask IntelliDesk'}</Button></div>
+        <form className="chat-composer" onSubmit={e => { e.preventDefault(); const submitted = question.trim(); if (submitted && !loading) { onAsk(submitted, selectedDocumentId || undefined); setQuestion("") } }}>
+          <textarea value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); const submitted = question.trim(); if (submitted && !loading) { onAsk(submitted, selectedDocumentId || undefined); setQuestion("") } } }} placeholder="Ask a question about your workspace..." rows={2}/>
+          <div className="composer-toolbar"><div className="composer-tools"><button type="button" className={"attach-document-button " + (documentMenuOpen ? "active" : "")} onClick={() => setDocumentMenuOpen(v => !v)} aria-label="Attach or select a document" title="Ask about a specific document"><Plus size={18}/></button><span><LockKeyhole size={12}/> {selectedDocumentId ? "Searching selected document only" : "Searching your workspace knowledge"}</span></div><Button variant="primary" disabled={!question.trim() || loading}><Send size={15}/>{loading ? 'Thinking...' : 'Ask IntelliDesk'}</Button></div>
+          {documentMenuOpen && <div className="document-context-menu"><div className="document-context-heading"><b>Ask about a document</b><small>Select an indexed document to limit this question to that file.</small></div><button type="button" className={"document-context-option " + (!selectedDocumentId ? "selected" : "")} onClick={() => { setSelectedDocumentId(""); setDocumentMenuOpen(false) }}><FolderOpen size={15}/> All workspace documents</button>{docs.filter(doc => doc.id && doc.status === "Indexed").map(doc => <button type="button" key={doc.id} className={"document-context-option " + (selectedDocumentId === doc.id ? "selected" : "")} onClick={() => { setSelectedDocumentId(doc.id || ""); setDocumentMenuOpen(false) }}><FileText size={15}/><span>{doc.name}</span>{selectedDocumentId === doc.id && <Check size={14}/>}</button>)}<button type="button" className="document-context-upload" onClick={() => { setDocumentMenuOpen(false); onUpload() }}><UploadCloud size={15}/> Upload a new document</button></div>}
         </form>
       </Panel>
       <div className="chat-sidebar-stack">
@@ -235,7 +240,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   const allItems = useMemo(() => navigation.flatMap(g => g.items), [])
   function notify(message: string) { setToast(message); window.setTimeout(() => setToast(''), 2800) }
   function navigate(next: PageKey) { setPage(next); setMobileNav(false) }
-  async function openAssistant(q: string) {
+  async function openAssistant(q: string, documentId?: string) {
     const cleanQuestion = q.trim()
     setPage('AI assistant')
     if (!cleanQuestion || searchLoading) return
@@ -248,7 +253,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
       const response = await fetch(API_URL + '/api/v1/chat/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ question: cleanQuestion, top_k: 5, conversation_id: activeConversationId || null }),
+        body: JSON.stringify({ question: cleanQuestion, top_k: 5, conversation_id: activeConversationId || null, document_id: documentId || null }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.detail || 'Could not generate an answer')
@@ -269,7 +274,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   function renderPage() {
     switch (page) {
       case 'Overview': return <OverviewPage user={user} docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)} onAsk={openAssistant}/>
-      case 'AI assistant': return <AssistantPage initialQuestion={chatQuestion} onAsk={openAssistant} loading={searchLoading} results={searchResults} answer={chatAnswer} sources={chatSources} error={searchError} messages={chatMessages} conversations={chatConversations} activeConversationId={activeConversationId} onSelectConversation={selectConversation} onNewConversation={startNewConversation}/>
+      case 'AI assistant': return <AssistantPage initialQuestion={chatQuestion} onAsk={openAssistant} loading={searchLoading} results={searchResults} answer={chatAnswer} sources={chatSources} error={searchError} docs={docs} onUpload={() => setUploadOpen(true)} messages={chatMessages} conversations={chatConversations} activeConversationId={activeConversationId} onSelectConversation={selectConversation} onNewConversation={startNewConversation}/>
       case 'Knowledge base': return <KnowledgePage docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)}/>
       case 'Documents': return <DocumentsPage docs={docs} onUpload={() => setUploadOpen(true)} onSelect={setSelectedDoc}/>
       case 'Team members': return <TeamPage user={user}/>
