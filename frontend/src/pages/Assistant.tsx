@@ -10,7 +10,7 @@ import {
   BarChart3, Bot, SlidersHorizontal, UserRound, Trash2, Download, ExternalLink,
 } from 'lucide-react'
 import type { AuthUser, Workspace, DashboardSummary, TeamMember, Doc, SearchResult, ChatSource, ChatMessage, ChatConversation, PageKey } from '../types'
-import { Button, PageHeader, StatCard, Panel, EmptyState, DocumentsTable, ActivityItem, initials } from '../components/common'
+import { Button, PageHeader, Panel, questions } from '../components/common'
 function AssistantPage({
   initialQuestion, onAsk, loading, answer, sources, error, docs, onUpload,
   messages, conversations, activeConversationId, onSelectConversation, onNewConversation,
