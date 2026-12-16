@@ -14,9 +14,10 @@ from app.models.user import User
 from app.schemas.document import DocumentListResponse, DocumentResponse
 from app.services.document_processing import extract_text
 from app.services.document_indexing import index_document
+from app.services.image_understanding import describe_image
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
-ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
+ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt", ".png", ".jpg", ".jpeg", ".webp"}
 MAX_FILE_SIZE = 20 * 1024 * 1024
 CHUNK_SIZE = 1024 * 1024
 
@@ -70,7 +71,7 @@ async def upload_document(
         if size == 0:
             raise HTTPException(status_code=400, detail="The uploaded file is empty")
 
-        extracted = extract_text(destination, extension)
+        extracted = await describe_image(destination) if extension in {".png", ".jpg", ".jpeg", ".webp"} else extract_text(destination, extension)
         document = Document(
             id=document_id,
             organization_id=organization_id,
