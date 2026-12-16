@@ -17,3 +17,4 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
+    sources: Mapped[list["MessageSource"]] = relationship(cascade="all, delete-orphan")
