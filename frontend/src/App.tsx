@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import {
   Activity, ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen,
   Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
@@ -109,7 +111,7 @@ function AssistantPage({
             <div className="message-body">
               {message.role === 'user' ? <><span className="message-label">YOU</span><div className="user-bubble">{message.content}</div></> : <>
                 <div className="assistant-answer-heading"><span className="message-label">INTELLIDESK AI</span><span className="answer-status"><CheckCircle2 size={12}/> Grounded answer</span></div>
-                <article className="answer-bubble"><p>{message.content}</p></article>
+                <article className="answer-bubble markdown-answer"><ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown></article>
                 {message.sources.length > 0 && <section className="source-section"><div className="source-section-heading"><span><FileText size={14}/> Sources used</span><small>{message.sources.length} {message.sources.length === 1 ? "document passage" : "document passages"}</small></div>{message.sources.map(source => <article className="source-card" key={source.chunk_id}><div className="source-card-top"><span className="source-number">[{source.citation}]</span><FileText size={15}/><b>{source.document_name}</b><span className="similarity-pill">Similarity: {Math.round(source.similarity * 100)}%</span></div><p>{source.excerpt}</p><small>Passage {source.chunk_index + 1}</small></article>)}</section>}
               </>}
             </div>
