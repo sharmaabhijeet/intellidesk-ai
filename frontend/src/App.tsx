@@ -171,6 +171,9 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   const [searchResults, setSearchResults] = useState<SearchResult[]>([])
   const [chatAnswer, setChatAnswer] = useState('')
   const [chatSources, setChatSources] = useState<ChatSource[]>([])
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
+  const [chatConversations, setChatConversations] = useState<ChatConversation[]>([])
+  const [activeConversationId, setActiveConversationId] = useState('')
   const [searchLoading, setSearchLoading] = useState(false)
   const [searchError, setSearchError] = useState('')
   const [uploadName, setUploadName] = useState('')
@@ -182,6 +185,38 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
     finally { setDocumentsLoading(false) }
   }
   useEffect(() => { void loadDocuments() }, [])
+  async function loadConversations() {
+    try {
+      const response = await fetch(API_URL + '/api/v1/chat/conversations', { headers: { Authorization: 'Bearer ' + token } })
+      if (!response.ok) throw new Error('Could not load chat history')
+      const data = await response.json() as { items: ChatConversation[] }
+      setChatConversations(data.items)
+    } catch (error) { notify(error instanceof Error ? error.message : 'Could not load chat history') }
+  }
+  useEffect(() => { void loadConversations() }, [])
+  function startNewConversation() {
+    setActiveConversationId('')
+    setChatMessages([])
+    setChatQuestion('')
+    setChatAnswer('')
+    setChatSources([])
+    setSearchError('')
+    setPage('AI assistant')
+  }
+  async function selectConversation(id: string) {
+    setActiveConversationId(id)
+    setChatMessages([])
+    setChatAnswer('')
+    setChatSources([])
+    setSearchError('')
+    setPage('AI assistant')
+    try {
+      const response = await fetch(API_URL + '/api/v1/chat/conversations/' + id, { headers: { Authorization: 'Bearer ' + token } })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.detail || 'Could not load conversation')
+      setChatMessages(data.messages as ChatMessage[])
+    } catch (error) { setSearchError(error instanceof Error ? error.message : 'Could not load conversation') }
+  }
   async function uploadSelectedFile() {
     if (!selectedFile) return
     setUploading(true)
@@ -201,26 +236,30 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   async function openAssistant(q: string) {
     const cleanQuestion = q.trim()
     setPage('AI assistant')
+    if (!cleanQuestion || searchLoading) return
     setChatQuestion(cleanQuestion)
-    if (!cleanQuestion) return
     setSearchLoading(true)
     setSearchError('')
-    setSearchResults([])
     setChatAnswer('')
     setChatSources([])
     try {
       const response = await fetch(API_URL + '/api/v1/chat/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ question: cleanQuestion, top_k: 5 }),
+        body: JSON.stringify({ question: cleanQuestion, top_k: 5, conversation_id: activeConversationId || null }),
       })
       const data = await response.json()
-      if (!response.ok) throw new Error(data.detail || 'Semantic search failed')
+      if (!response.ok) throw new Error(data.detail || 'Could not generate an answer')
       const chat = data as ChatResponse
+      setActiveConversationId(chat.conversation_id)
       setChatAnswer(chat.answer || '')
       setChatSources(chat.sources || [])
+      const userMessage: ChatMessage = { id: chat.user_message_id, role: 'user', content: cleanQuestion, created_at: new Date().toISOString(), sources: [] }
+      const assistantMessage: ChatMessage = { id: chat.assistant_message_id, role: 'assistant', content: chat.answer, created_at: new Date().toISOString(), sources: chat.sources || [] }
+      setChatMessages(old => [...old, userMessage, assistantMessage])
+      await loadConversations()
     } catch (error) {
-      setSearchError(error instanceof Error ? error.message : 'Could not search your knowledge base')
+      setSearchError(error instanceof Error ? error.message : 'Could not answer your question')
     } finally {
       setSearchLoading(false)
     }
@@ -228,7 +267,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   function renderPage() {
     switch (page) {
       case 'Overview': return <OverviewPage user={user} docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)} onAsk={openAssistant}/>
-      case 'AI assistant': return <AssistantPage initialQuestion={chatQuestion} onAsk={openAssistant} loading={searchLoading} results={searchResults} answer={chatAnswer} sources={chatSources} error={searchError}/>
+      case 'AI assistant': return <AssistantPage initialQuestion={chatQuestion} onAsk={openAssistant} loading={searchLoading} results={searchResults} answer={chatAnswer} sources={chatSources} error={searchError} messages={chatMessages} conversations={chatConversations} activeConversationId={activeConversationId} onSelectConversation={selectConversation} onNewConversation={startNewConversation}/>
       case 'Knowledge base': return <KnowledgePage docs={docs} onNavigate={navigate} onUpload={() => setUploadOpen(true)}/>
       case 'Documents': return <DocumentsPage docs={docs} onUpload={() => setUploadOpen(true)} onSelect={setSelectedDoc}/>
       case 'Team members': return <TeamPage user={user}/>
