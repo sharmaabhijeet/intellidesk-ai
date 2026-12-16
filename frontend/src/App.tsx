@@ -244,7 +244,9 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
     const cleanQuestion = q.trim()
     setPage('AI assistant')
     if (!cleanQuestion || searchLoading) return
-    setChatQuestion(cleanQuestion)
+    // Only prefill when navigating into chat from another page. A question
+    // submitted inside the chat must not be copied back into the cleared composer.
+    if (page !== 'AI assistant') setChatQuestion(cleanQuestion)
     setSearchLoading(true)
     setSearchError('')
     setChatAnswer('')
