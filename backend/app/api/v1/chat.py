@@ -214,7 +214,7 @@ async def ask_knowledge_base(
             raise RuntimeError("NVIDIA query embedding dimension mismatch")
 
         distance = DocumentChunk.embedding_nvidia.cosine_distance(query_vector)
-        rows = (
+        rows_query = (
             db.query(DocumentChunk, Document, distance.label("distance"))
             .join(Document, Document.id == DocumentChunk.document_id)
             .filter(
@@ -224,9 +224,10 @@ async def ask_knowledge_base(
                 DocumentChunk.embedding_nvidia.is_not(None),
             )
             .order_by(distance.asc())
-            .limit(min(payload.top_k * 3, 30))
-            .all()
         )
+        if payload.document_id:
+            rows_query = rows_query.filter(Document.id == payload.document_id)
+        rows = rows_query.limit(min(payload.top_k * 3, 30)).all()
         # Avoid sending weakly related passages to the model as if they were evidence.
         rows = [
             row for row in rows
