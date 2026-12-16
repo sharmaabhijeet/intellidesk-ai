@@ -158,3 +158,52 @@ def delete_document(
     Path(document.storage_path).unlink(missing_ok=True)
     db.delete(document)
     db.commit()
+
+@router.post("/{document_id}/reindex", response_model=DocumentResponse)
+async def reindex_document(
+    document_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Rebuild a document's NVIDIA embeddings without deleting its source file or text."""
+    organization_id = current_organization_id(db, current_user)
+    document = (
+        db.query(Document)
+        .filter(
+            Document.id == document_id,
+            Document.organization_id == organization_id,
+        )
+        .first()
+    )
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if not (document.extracted_text or "").strip():
+        raise HTTPException(status_code=422, detail="Document has no extracted text to index")
+
+    document.status = "processing"
+    document.processing_error = None
+    db.commit()
+
+    try:
+        chunk_count = await index_document(db, document)
+        document.status = "indexed" if chunk_count else "needs_review"
+        document.processing_error = None
+        db.commit()
+        db.refresh(document)
+        return to_response(document)
+    except Exception as exc:
+        db.rollback()
+        document = (
+            db.query(Document)
+            .filter(
+                Document.id == document_id,
+                Document.organization_id == organization_id,
+            )
+            .first()
+        )
+        if document is not None:
+            document.status = "embedding_failed"
+            document.processing_error = str(exc)[:1000]
+            db.commit()
+            db.refresh(document)
+        raise HTTPException(status_code=502, detail="NVIDIA embedding failed. Check document processing status for details.")
