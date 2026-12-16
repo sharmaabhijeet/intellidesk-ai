@@ -70,6 +70,19 @@ async def semantic_search(
             )
 
         distance = DocumentChunk.embedding_nvidia.cosine_distance(query_vector)
+        rows = (
+            db.query(DocumentChunk, Document, distance.label("distance"))
+            .join(Document, Document.id == DocumentChunk.document_id)
+            .filter(
+                DocumentChunk.organization_id == organization_id,
+                Document.organization_id == organization_id,
+                Document.status == "indexed",
+                DocumentChunk.embedding_nvidia.is_not(None),
+            )
+            .order_by(distance.asc())
+            .limit(payload.top_k)
+            .all()
+        )
         results = [
             SearchResult(
                 chunk_id=str(chunk.id),
@@ -79,19 +92,7 @@ async def semantic_search(
                 content=chunk.content,
                 similarity=round(max(0.0, min(1.0, 1.0 - float(chunk_distance))), 4),
             )
-            for chunk, document, chunk_distance in (
-                db.query(DocumentChunk, Document, distance.label("distance"))
-                .join(Document, Document.id == DocumentChunk.document_id)
-                .filter(
-                    DocumentChunk.organization_id == organization_id,
-                    Document.organization_id == organization_id,
-                    Document.status == "indexed",
-                    DocumentChunk.embedding_nvidia.is_not(None),
-                )
-                .order_by(distance.asc())
-                .limit(payload.top_k)
-                .all()
-            )
+            for chunk, document, chunk_distance in rows
         ]
 
         return SearchResponse(query=payload.query, results=results, total=len(results))
