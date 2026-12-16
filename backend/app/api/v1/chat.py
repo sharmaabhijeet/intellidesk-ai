@@ -55,6 +55,7 @@ def _serialize_message(message: Message) -> dict:
                 "document_id": str(source.document_id),
                 "document_name": source.document_name,
                 "chunk_id": str(source.chunk_id),
+                "chunk_index": source.chunk_index,
                 "excerpt": source.excerpt,
                 "similarity": source.similarity,
             }
@@ -278,6 +279,7 @@ async def ask_knowledge_base(
                     document_id=uuid.UUID(source.document_id),
                     chunk_id=uuid.UUID(source.chunk_id),
                     citation=source.citation,
+                    chunk_index=source.chunk_index,
                     similarity=source.similarity,
                     document_name=source.document_name,
                     excerpt=source.excerpt[:5000],
