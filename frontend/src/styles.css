@@ -64,3 +64,19 @@ button{font-family:inherit}.product-shell{min-height:100vh;background:var(--canv
 .search-error b{font-size:11px}.search-error p{font-size:10px;line-height:1.6}
 @media(max-width:820px){.chat-panel{min-height:calc(100vh - 190px);max-height:none}.conversation-area{padding:20px 15px}.message-body{max-width:calc(100% - 46px)}}
 @media(max-width:600px){.assistant-layout{display:block}.chat-panel{min-height:calc(100vh - 165px)}.conversation-area{gap:18px;padding:17px 12px}.user-bubble,.answer-bubble p{font-size:12px}.answer-bubble{padding:13px}.source-card-top{flex-wrap:wrap}.source-card-top b{flex-basis:calc(100% - 75px)}.chat-composer{margin:0 10px 10px}.chat-composer>div{align-items:flex-end;gap:8px}.chat-composer>div>span{max-width:55%;line-height:1.4}}
+
+/* Assistant usability refinement: keep sources readable above a distinct composer */
+.chat-panel{display:flex;flex-direction:column;min-height:calc(100vh - 255px);max-height:calc(100vh - 220px)}
+.chat-panel>.chat-top{flex:0 0 auto}
+.conversation-area{flex:1 1 auto;min-height:180px;overscroll-behavior:contain;padding-bottom:30px;scrollbar-gutter:stable}
+.source-section{padding-bottom:10px}
+.source-card{box-shadow:0 2px 8px rgba(32,38,72,.035);transition:border-color .18s ease,box-shadow .18s ease}
+.source-card:hover{border-color:#dcd6ff;box-shadow:0 5px 16px rgba(73,60,150,.07)}
+.source-card-top .similarity-pill{font-size:9px;white-space:nowrap}
+.chat-composer{position:relative;z-index:2;flex:0 0 auto;margin:0 18px 18px;padding:12px 14px 10px;border:1px solid #e9eaf2;border-radius:14px;background:rgba(255,255,255,.98);box-shadow:0 -5px 20px rgba(35,39,75,.045)}
+.chat-composer textarea{display:block;width:100%;resize:vertical;min-height:54px;max-height:150px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent;padding:8px 4px;font-size:13px;line-height:1.65}
+.chat-composer>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px;border-top:1px solid #f0f0f5}
+.chat-composer>div>span{display:flex;align-items:center;gap:6px;color:#969bad;font-size:10px}
+.chat-composer .ui-button{flex:0 0 auto}
+@media(max-width:820px){.chat-panel{min-height:calc(100vh - 190px);max-height:none}.chat-composer{margin:0 12px 12px}}
+@media(max-width:600px){.chat-panel{min-height:calc(100vh - 165px)}.chat-composer{margin:0 9px 9px;padding:9px 10px}.chat-composer>div>span{max-width:58%;font-size:9px}.source-card{padding:11px}.conversation-area{padding-bottom:22px}}
