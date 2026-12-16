@@ -1,16 +1,7 @@
-import { useEffect, useState } from 'react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import {
-  Activity, ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen,
-  Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
-  Command, CreditCard, File, FileText, Filter, FolderOpen, Globe2, LayoutDashboard,
-  LockKeyhole, LogOut, Mail, MessageSquare, MoreHorizontal, Plus, Search, Send,
-  Settings, ShieldCheck, Sparkles, UploadCloud, Users, WandSparkles, X, Zap,
-  BarChart3, Bot, SlidersHorizontal, UserRound, Trash2, Download, ExternalLink,
-} from 'lucide-react'
-import type { AuthUser, Workspace, DashboardSummary, TeamMember, Doc, SearchResult, ChatSource, ChatMessage, ChatConversation, PageKey } from '../types'
-import { Button, PageHeader, StatCard, Panel, EmptyState, DocumentsTable, ActivityItem, initials } from '../components/common'
+import { useState } from 'react'
+import { FileText, Filter, Plus, Search, ShieldCheck, SlidersHorizontal, UploadCloud } from 'lucide-react'
+import type { Doc } from '../types'
+import { Button, PageHeader, Panel, EmptyState, DocumentsTable } from '../components/common'
 function DocumentsPage({ docs, onUpload, onSelect }: { docs: Doc[]; onUpload: () => void; onSelect: (d: Doc) => void }) {
   const [filter, setFilter] = useState('All')
   const [query, setQuery] = useState('')
