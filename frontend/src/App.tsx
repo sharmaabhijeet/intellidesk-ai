@@ -75,16 +75,13 @@ type SearchResult = {
 }
 type SearchResponse = { query: string; results: SearchResult[]; total: number }
 type ChatSource = { citation: number; document_id: string; document_name: string; chunk_id: string; chunk_index: number; excerpt: string; similarity: number }
-type ChatResponse = { question: string; answer: string; sources: ChatSource[]; model: string }
+type ChatResponse = { question: string; answer: string; sources: ChatSource[]; model: string; conversation_id: string; user_message_id: string; assistant_message_id: string }
+type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string; created_at: string | null; sources: ChatSource[] }
+type ChatConversation = { id: string; title: string; created_at: string | null; updated_at: string | null }
 
 function AssistantPage({
-  initialQuestion,
-  onAsk,
-  loading,
-  results,
-  answer,
-  sources,
-  error,
+  initialQuestion, onAsk, loading, answer, sources, error,
+  messages, conversations, activeConversationId, onSelectConversation, onNewConversation,
 }: {
   initialQuestion: string
   onAsk: (q: string) => void
@@ -93,6 +90,11 @@ function AssistantPage({
   answer: string
   sources: ChatSource[]
   error: string
+  messages: ChatMessage[]
+  conversations: ChatConversation[]
+  activeConversationId: string
+  onSelectConversation: (id: string) => void
+  onNewConversation: () => void
 }) {
   const [question, setQuestion] = useState(initialQuestion)
   useEffect(() => { if (initialQuestion) setQuestion(initialQuestion) }, [initialQuestion])
@@ -101,21 +103,31 @@ function AssistantPage({
     <div className="assistant-layout">
       <Panel className="chat-panel">
         <div className="chat-top"><div className="chat-avatar"><Sparkles size={18}/></div><div><b>IntelliDesk AI</b><small>Answers grounded in your workspace knowledge</small></div><span className="online-pill"><i/> Connected</span></div>
-        {!initialQuestion && !loading && !error && !answer ? <div className="chat-empty"><div className="chat-orb"><WandSparkles size={27}/></div><h2>Ask your knowledge base</h2><p>Ask a question and IntelliDesk will search your workspace, then write an answer with references to the original documents.</p><div className="chat-suggestions">{questions.map(q => <button key={q} onClick={() => { setQuestion(q); onAsk(q) }}>{q}<ArrowUpRight size={14}/></button>)}</div></div> : <div className="conversation-area">
-          {initialQuestion && <div className="conversation-message user-message"><div className="message-avatar user-message-avatar"><UserRound size={16}/></div><div className="message-body"><span className="message-label">YOU</span><div className="user-bubble">{initialQuestion}</div></div></div>}
+        {messages.length === 0 && !loading && !error ? <div className="chat-empty"><div className="chat-orb"><WandSparkles size={27}/></div><h2>Ask your knowledge base</h2><p>Ask a question and IntelliDesk will search your workspace, then write an answer with references to the original documents.</p><div className="chat-suggestions">{questions.map(q => <button key={q} onClick={() => { setQuestion(q); onAsk(q) }}>{q}<ArrowUpRight size={14}/></button>)}</div></div> : <div className="conversation-area">
+          {messages.map(message => <div className={"conversation-message " + (message.role === 'user' ? 'user-message' : 'assistant-message')} key={message.id}>
+            <div className={"message-avatar " + (message.role === 'user' ? 'user-message-avatar' : 'assistant-message-avatar')}>{message.role === 'user' ? <UserRound size={16}/> : <Sparkles size={16}/>}</div>
+            <div className="message-body">
+              {message.role === 'user' ? <><span className="message-label">YOU</span><div className="user-bubble">{message.content}</div></> : <>
+                <div className="assistant-answer-heading"><span className="message-label">INTELLIDESK AI</span><span className="answer-status"><CheckCircle2 size={12}/> Grounded answer</span></div>
+                <article className="answer-bubble"><p>{message.content}</p></article>
+                {message.sources.length > 0 && <section className="source-section"><div className="source-section-heading"><span><FileText size={14}/> Sources used</span><small>{message.sources.length} {message.sources.length === 1 ? "document passage" : "document passages"}</small></div>{message.sources.map(source => <article className="source-card" key={source.chunk_id}><div className="source-card-top"><span className="source-number">[{source.citation}]</span><FileText size={15}/><b>{source.document_name}</b><span className="similarity-pill">Similarity: {Math.round(source.similarity * 100)}%</span></div><p>{source.excerpt}</p><small>Passage {source.chunk_index + 1}</small></article>)}</section>}
+              </>}
+            </div>
+          </div>)}
           {loading && <div className="conversation-message assistant-message"><div className="message-avatar assistant-message-avatar"><Sparkles size={16}/></div><div className="message-body"><span className="message-label">INTELLIDESK AI</span><div className="thinking-bubble"><span className="loading-spinner"/><div><b>Finding the best answer...</b><small>Searching your documents and preparing a response.</small></div></div></div></div>}
           {error && <div className="search-error"><b>We could not complete your request</b><p>{error}</p></div>}
-          {!loading && !error && answer && <div className="conversation-message assistant-message"><div className="message-avatar assistant-message-avatar"><Sparkles size={16}/></div><div className="message-body"><div className="assistant-answer-heading"><span className="message-label">INTELLIDESK AI</span><span className="answer-status"><CheckCircle2 size={12}/> Grounded answer</span></div><article className="answer-bubble"><p>{answer}</p></article>
-            {sources.length > 0 && <section className="source-section"><div className="source-section-heading"><span><FileText size={14}/> Sources used</span><small>{sources.length} {sources.length === 1 ? "document passage" : "document passages"}</small></div>{sources.map(source => <article className="source-card" key={source.chunk_id}><div className="source-card-top"><span className="source-number">[{source.citation}]</span><FileText size={15}/><b>{source.document_name}</b><span className="similarity-pill">Similarity: {Math.round(source.similarity * 100)}%</span></div><p>{source.excerpt}</p><small>Passage {source.chunk_index + 1}</small></article>)}</section>}
-          </div></div>}
-          {!loading && !error && !answer && initialQuestion && <div className="search-no-results"><b>No answer was returned</b><p>Please try asking again.</p></div>}
         </div>}
         <form className="chat-composer" onSubmit={e => { e.preventDefault(); const submitted = question.trim(); if (submitted) { onAsk(submitted); setQuestion("") } }}>
           <textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Ask a question about your workspace..." rows={2}/>
           <div><span><LockKeyhole size={12}/> Answers use your workspace documents</span><Button variant="primary" disabled={!question.trim() || loading}><Send size={15}/>{loading ? 'Thinking...' : 'Ask IntelliDesk'}</Button></div>
         </form>
       </Panel>
-      <Panel className="chat-side"><h3>Search tips</h3><p className="muted">Ask specific questions using the terms your documents are likely to contain.</p><div className="search-tip-list"><div><b>Be specific</b><p>Ask “What are our office hours?” instead of “hours”.</p></div><div><b>Use natural language</b><p>Phrase questions as you would ask a teammate.</p></div><div><b>Check the citations</b><p>Every answer includes the document passages used to support it.</p></div></div></Panel>
+      <div className="chat-sidebar-stack">
+        <Panel className="chat-history-panel"><div className="chat-history-heading"><div><h3>Conversations</h3><p>Your recent chats</p></div><button className="new-chat-button" onClick={onNewConversation}><Plus size={14}/> New</button></div>
+          <div className="chat-history-list">{conversations.length === 0 ? <p className="chat-history-empty">Your conversations will appear here.</p> : conversations.map(item => <button key={item.id} className={"chat-history-item " + (activeConversationId === item.id ? 'active' : '')} onClick={() => onSelectConversation(item.id)}><MessageSquare size={14}/><span>{item.title}</span></button>)}</div>
+        </Panel>
+        <Panel className="chat-side"><h3>Search tips</h3><p className="muted">Ask specific questions using the terms your documents are likely to contain.</p><div className="search-tip-list"><div><b>Be specific</b><p>Ask “What are our office hours?” instead of “hours”.</p></div><div><b>Use natural language</b><p>Phrase questions as you would ask a teammate.</p></div><div><b>Check the citations</b><p>Every answer includes the document passages used to support it.</p></div></div></Panel>
+      </div>
     </div>
   </>
 }
