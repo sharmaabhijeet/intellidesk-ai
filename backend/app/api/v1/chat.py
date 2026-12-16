@@ -189,9 +189,17 @@ async def ask_knowledge_base(
         api_key=settings.NVIDIA_API_KEY,
     )
     try:
+        # Short follow-ups such as "What about Saturday?" need the previous
+        # user question to make the retrieval query meaningful.
+        prior_user_questions = [
+            message.content for message in recent_messages
+            if message.role == "user"
+        ][-3:]
+        retrieval_query = " ".join([*prior_user_questions, payload.question])
+
         embedding_response = await client.embeddings.create(
             model=settings.NVIDIA_EMBEDDING_MODEL,
-            input=payload.question,
+            input=retrieval_query,
             dimensions=settings.NVIDIA_EMBEDDING_DIMENSIONS,
             extra_body={"input_type": "query", "encoding_format": "float", "truncate": "END"},
         )
@@ -212,9 +220,14 @@ async def ask_knowledge_base(
                 DocumentChunk.embedding_nvidia.is_not(None),
             )
             .order_by(distance.asc())
-            .limit(payload.top_k)
+            .limit(min(payload.top_k * 3, 30))
             .all()
         )
+        # Avoid sending weakly related passages to the model as if they were evidence.
+        rows = [
+            row for row in rows
+            if (1.0 - float(row[2])) >= settings.NVIDIA_MIN_RETRIEVAL_SIMILARITY
+        ][:payload.top_k]
 
         context_parts = []
         sources = []
