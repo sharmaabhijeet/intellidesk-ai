@@ -16,6 +16,7 @@ from app.models.message import Message
 from app.models.message_source import MessageSource
 from app.models.user import User
 from app.schemas.rag import AnswerSource, AskRequest, AskResponse
+from app.services.document_indexing import index_document
 
 router = APIRouter(prefix="/chat", tags=["RAG Chat"])
 logger = logging.getLogger(__name__)
@@ -212,6 +213,57 @@ async def ask_knowledge_base(
         query_vector = embedding_response.data[0].embedding
         if len(query_vector) != settings.NVIDIA_EMBEDDING_DIMENSIONS:
             raise RuntimeError("NVIDIA query embedding dimension mismatch")
+
+        # A document may be marked indexed from an older indexing pipeline
+        # while having no NVIDIA vectors. Repair it on demand before searching.
+        if payload.document_id:
+            selected_document = (
+                db.query(Document)
+                .filter(
+                    Document.id == payload.document_id,
+                    Document.organization_id == organization_id,
+                )
+                .first()
+            )
+            if selected_document is None:
+                raise HTTPException(status_code=404, detail="Selected document was not found in this workspace")
+            if not (selected_document.extracted_text or "").strip():
+                raise HTTPException(status_code=422, detail="The selected document has no extracted text to search")
+            existing_nvidia_chunks = (
+                db.query(DocumentChunk.id)
+                .filter(
+                    DocumentChunk.document_id == selected_document.id,
+                    DocumentChunk.embedding_nvidia.is_not(None),
+                )
+                .count()
+            )
+            if existing_nvidia_chunks == 0:
+                logger.info("Automatically indexing selected document %s before chat search", selected_document.id)
+                selected_document.status = "processing"
+                db.commit()
+                try:
+                    indexed_count = await index_document(db, selected_document)
+                    selected_document.status = "indexed" if indexed_count else "needs_review"
+                    selected_document.processing_error = None
+                    db.commit()
+                    if indexed_count == 0:
+                        raise HTTPException(status_code=422, detail="No searchable text could be indexed from the selected document")
+                except HTTPException:
+                    raise
+                except Exception as indexing_error:
+                    db.rollback()
+                    selected_document = db.query(Document).filter(
+                        Document.id == payload.document_id,
+                        Document.organization_id == organization_id,
+                    ).first()
+                    if selected_document:
+                        selected_document.status = "embedding_failed"
+                        selected_document.processing_error = str(indexing_error)[:1000]
+                        db.commit()
+                    raise HTTPException(
+                        status_code=502,
+                        detail="The selected document could not be indexed for AI search. Check its processing status and try again.",
+                    )
 
         distance = DocumentChunk.embedding_nvidia.cosine_distance(query_vector)
         rows_query = (
