@@ -12,10 +12,12 @@ import {
 
 type AuthUser = { id: string; email: string; full_name: string; is_active: boolean }
 type Workspace = { id: string; name: string; slug: string; role: string }
+type DashboardSummary = { documents_total: number; documents_indexed: number; documents_processing: number; documents_failed: number; conversations_total: number; questions_total: number; questions_this_month: number; workspace_members: number; activity: { type: string; title: string; detail: string; created_at: string | null }[]; metrics_note: string }
+type TeamMember = { id: string; user_id: string; full_name: string; email: string; role: string; is_active: boolean }
 type PageKey = 'Overview' | 'AI assistant' | 'Knowledge base' | 'Documents' | 'Team members' | 'Usage & analytics' | 'Settings'
-type Doc = { id?: string; name: string; type: string; size: string; updated: string; status: 'Indexed' | 'Processing' | 'Failed'; color: string }
+type Doc = { id?: string; name: string; type: string; size: string; updated: string; status: 'Indexed' | 'Processing' | 'Failed' | 'Needs review'; color: string }
 type ApiDocument = { id: string; original_filename: string; content_type: string; file_extension: string; file_size: number; status: string; created_at: string; updated_at: string; extracted_characters: number }
-function mapApiDocument(d: ApiDocument): Doc { return { id: d.id, name: d.original_filename, type: d.file_extension.replace('.', '').toUpperCase(), size: `${(d.file_size / 1024 / 1024).toFixed(2)} MB`, updated: new Date(d.updated_at).toLocaleString(), status: d.status === 'indexed' ? 'Indexed' : d.status === 'failed' ? 'Failed' : 'Processing', color: d.file_extension === '.pdf' ? 'rose' : d.file_extension === '.docx' ? 'blue' : 'violet' } }
+function mapApiDocument(d: ApiDocument): Doc { return { id: d.id, name: d.original_filename, type: d.file_extension.replace('.', '').toUpperCase(), size: `${(d.file_size / 1024 / 1024).toFixed(2)} MB`, updated: new Date(d.updated_at).toLocaleString(), status: d.status === 'indexed' ? 'Indexed' : ['failed','embedding_failed'].includes(d.status) ? 'Failed' : d.status === 'needs_review' ? 'Needs review' : 'Processing', color: d.file_extension === '.pdf' ? 'rose' : d.file_extension === '.docx' ? 'blue' : 'violet' } }
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 const navigation = [
@@ -28,7 +30,7 @@ const initialDocs: Doc[] = [
   { name: 'Refund_and_Return_Policy.docx', type: 'DOCX', size: '840 KB', updated: 'Yesterday', status: 'Processing', color: 'violet' },
   { name: 'Brand_Guidelines.pdf', type: 'PDF', size: '1.2 MB', updated: 'Dec 10, 2026', status: 'Indexed', color: 'amber' },
 ]
-const questions = ['What is our refund policy for annual plans?', 'Summarize the employee leave policy', 'How do I onboard a new team member?']
+const questions = ['Summarize my uploaded documents', 'What policies are available in this workspace?', 'Find key information in my knowledge base']
 
 function initials(name: string) { return name.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || 'U' }
 function Button({ children, variant = 'secondary', onClick, disabled = false }: { children: ReactNode; variant?: 'primary' | 'secondary' | 'ghost'; onClick?: () => void; disabled?: boolean }) {
