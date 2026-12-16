@@ -206,7 +206,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   const token = localStorage.getItem('intellidesk_token') || ''
   async function loadDocuments() {
     setDocumentsLoading(true)
-    try { const response = await fetch(API_URL + '/api/v1/documents', { headers: { Authorization: 'Bearer ' + token } }); if (!response.ok) throw new Error('Could not load documents'); const data = await response.json() as { items: ApiDocument[] }; setDocs(data.items.map(mapApiDocument)) }
+    try { const response = await apiFetch(API_URL + '/api/v1/documents', { headers: { Authorization: 'Bearer ' + token } }); if (!response.ok) throw new Error('Could not load documents'); const data = await response.json() as { items: ApiDocument[] }; setDocs(data.items.map(mapApiDocument)) }
     catch (error) { notify(error instanceof Error ? error.message : 'Could not load documents') }
     finally { setDocumentsLoading(false) }
   }
@@ -214,7 +214,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   async function loadDashboardSummary() {
     setDashboardLoading(true)
     try {
-      const response = await fetch(API_URL + '/api/v1/dashboard/summary', { headers: { Authorization: 'Bearer ' + token } })
+      const response = await apiFetch(API_URL + '/api/v1/dashboard/summary', { headers: { Authorization: 'Bearer ' + token } })
       if (!response.ok) throw new Error('Could not load live workspace metrics')
       setDashboardSummary(await response.json() as DashboardSummary)
       setDashboardError('')
@@ -224,7 +224,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   async function loadTeamMembers() {
     setTeamLoading(true)
     try {
-      const response = await fetch(API_URL + '/api/v1/team/members', { headers: { Authorization: 'Bearer ' + token } })
+      const response = await apiFetch(API_URL + '/api/v1/team/members', { headers: { Authorization: 'Bearer ' + token } })
       if (!response.ok) throw new Error('Could not load workspace members')
       const data = await response.json() as { items: TeamMember[] }
       setTeamMembers(data.items)
@@ -235,7 +235,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   useEffect(() => { void loadDashboardSummary(); void loadTeamMembers() }, [])
   async function loadConversations() {
     try {
-      const response = await fetch(API_URL + '/api/v1/chat/conversations', { headers: { Authorization: 'Bearer ' + token } })
+      const response = await apiFetch(API_URL + '/api/v1/chat/conversations', { headers: { Authorization: 'Bearer ' + token } })
       if (!response.ok) throw new Error('Could not load chat history')
       const data = await response.json() as { items: ChatConversation[] }
       setChatConversations(data.items)
@@ -259,7 +259,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
     setSearchError('')
     setPage('AI assistant')
     try {
-      const response = await fetch(API_URL + '/api/v1/chat/conversations/' + id, { headers: { Authorization: 'Bearer ' + token } })
+      const response = await apiFetch(API_URL + '/api/v1/chat/conversations/' + id, { headers: { Authorization: 'Bearer ' + token } })
       const data = await response.json()
       if (!response.ok) throw new Error(data.detail || 'Could not load conversation')
       setChatMessages(data.messages as ChatMessage[])
@@ -268,13 +268,13 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   async function uploadSelectedFile() {
     if (!selectedFile) return
     setUploading(true)
-    try { const body = new FormData(); body.append('file', selectedFile); const response = await fetch(API_URL + '/api/v1/documents', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Upload failed'); setDocs(old => [mapApiDocument(data as ApiDocument), ...old]); setSelectedFile(null); setUploadOpen(false); void loadDashboardSummary(); notify('File uploaded and processed successfully') }
+    try { const body = new FormData(); body.append('file', selectedFile); const response = await apiFetch(API_URL + '/api/v1/documents', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body }); const data = await response.json(); if (!response.ok) throw new Error(data.detail || 'Upload failed'); setDocs(old => [mapApiDocument(data as ApiDocument), ...old]); setSelectedFile(null); setUploadOpen(false); void loadDashboardSummary(); notify('File uploaded and processed successfully') }
     catch (error) { notify(error instanceof Error ? error.message : 'Upload failed') }
     finally { setUploading(false) }
   }
   async function removeDocument(doc: Doc) {
     if (!doc.id) return
-    try { const response = await fetch(API_URL + '/api/v1/documents/' + doc.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } }); if (!response.ok) throw new Error('Could not delete document'); setDocs(old => old.filter(item => item.id !== doc.id)); setSelectedDoc(null); void loadDashboardSummary(); notify('Document deleted') }
+    try { const response = await apiFetch(API_URL + '/api/v1/documents/' + doc.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } }); if (!response.ok) throw new Error('Could not delete document'); setDocs(old => old.filter(item => item.id !== doc.id)); setSelectedDoc(null); void loadDashboardSummary(); notify('Document deleted') }
     catch (error) { notify(error instanceof Error ? error.message : 'Delete failed') }
   }
   const currentPage = page
@@ -293,7 +293,7 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
     setChatAnswer('')
     setChatSources([])
     try {
-      const response = await fetch(API_URL + '/api/v1/chat/ask', {
+      const response = await apiFetch(API_URL + '/api/v1/chat/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({ question: cleanQuestion, top_k: 5, conversation_id: activeConversationId || null, document_id: documentId || null }),
@@ -343,8 +343,52 @@ function AppShell({ user, workspace, onLogout }: { user: AuthUser; workspace: Wo
   </div>
 }
 
-type AuthResponse = { access_token: string; token_type: string; user: AuthUser }
-function AuthPage({ onAuthenticated }: { onAuthenticated: (user: AuthUser, workspace: Workspace | null, token: string) => void }) {
+type AuthResponse = { access_token: string; refresh_token: string; token_type: string; expires_in: number; user: AuthUser }
+
+let refreshInFlight: Promise<boolean> | null = null
+
+async function refreshSession(): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight
+  refreshInFlight = (async () => {
+    const refreshToken = localStorage.getItem('intellidesk_refresh_token')
+    if (!refreshToken) return false
+    try {
+      const response = await fetch(API_URL + '/api/v1/auth/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      })
+      if (!response.ok) return false
+      const data = await response.json() as AuthResponse
+      localStorage.setItem('intellidesk_token', data.access_token)
+      localStorage.setItem('intellidesk_refresh_token', data.refresh_token)
+      return true
+    } catch { return false }
+  })()
+  try { return await refreshInFlight }
+  finally { refreshInFlight = null }
+}
+
+async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers || {})
+  const token = localStorage.getItem('intellidesk_token')
+  if (token) headers.set('Authorization', 'Bearer ' + token)
+  let response = await fetch(input, { ...init, headers })
+  if (response.status !== 401) return response
+
+  const refreshed = await refreshSession()
+  if (!refreshed) {
+    localStorage.removeItem('intellidesk_token')
+    localStorage.removeItem('intellidesk_refresh_token')
+    window.dispatchEvent(new Event('intellidesk:session-expired'))
+    return response
+  }
+  const retryHeaders = new Headers(init.headers || {})
+  const newToken = localStorage.getItem('intellidesk_token')
+  if (newToken) retryHeaders.set('Authorization', 'Bearer ' + newToken)
+  return fetch(input, { ...init, headers: retryHeaders })
+}
+function AuthPage({ onAuthenticated }: { onAuthenticated: (user: AuthUser, workspace: Workspace | null, token: string, refreshToken: string) => void }) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
@@ -364,7 +408,7 @@ function AuthPage({ onAuthenticated }: { onAuthenticated: (user: AuthUser, works
       localStorage.setItem('intellidesk_token', auth.access_token)
       const wr = await fetch(API_URL + '/api/v1/auth/workspace', { headers: { Authorization: 'Bearer ' + auth.access_token } })
       const ws = wr.ok ? await wr.json() as Workspace : null
-      onAuthenticated(auth.user, ws, auth.access_token)
+      onAuthenticated(auth.user, ws, auth.access_token, auth.refresh_token)
     } catch (err) { setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.') }
     finally { setLoading(false) }
   }
@@ -380,11 +424,11 @@ export default function App() {
     if (!token) { setChecking(false); return }
     Promise.all([fetch(API_URL + '/api/v1/auth/me', { headers: { Authorization: 'Bearer ' + token } }), fetch(API_URL + '/api/v1/auth/workspace', { headers: { Authorization: 'Bearer ' + token } })])
       .then(async ([ur, wr]) => { if (!ur.ok) throw new Error('Session expired'); const u = await ur.json() as AuthUser; const w = wr.ok ? await wr.json() as Workspace : null; setUser(u); setWorkspace(w) })
-      .catch(() => { localStorage.removeItem('intellidesk_token'); setUser(null); setWorkspace(null) })
+      .catch(() => { localStorage.removeItem('intellidesk_token'); localStorage.removeItem('intellidesk_refresh_token'); setUser(null); setWorkspace(null) })
       .finally(() => setChecking(false))
   }, [])
-  function logout() { localStorage.removeItem('intellidesk_token'); setUser(null); setWorkspace(null) }
+  function logout() { localStorage.removeItem('intellidesk_token'); localStorage.removeItem('intellidesk_refresh_token'); setUser(null); setWorkspace(null) }
   if (checking) return <main className="auth-page"><div className="session-loading"><span className="loading-spinner"/> Checking your secure session...</div></main>
-  if (!user) return <AuthPage onAuthenticated={(u, w, token) => { localStorage.setItem('intellidesk_token', token); setUser(u); setWorkspace(w) }}/>
+  if (!user) return <AuthPage onAuthenticated={(u, w, token, refreshToken) => { localStorage.setItem('intellidesk_token', token); localStorage.setItem('intellidesk_refresh_token', refreshToken); setUser(u); setWorkspace(w) }}/>
   return <AppShell user={user} workspace={workspace} onLogout={logout}/>
 }
