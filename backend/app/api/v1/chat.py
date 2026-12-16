@@ -321,10 +321,26 @@ async def ask_knowledge_base(
             rows_query = rows_query.filter(Document.id == payload.document_id)
         rows = rows_query.limit(min(payload.top_k * 3, 30)).all()
         # Avoid sending weakly related passages to the model as if they were evidence.
-        rows = [
-            row for row in rows
-            if (1.0 - float(row[2])) >= settings.NVIDIA_MIN_RETRIEVAL_SIMILARITY
-        ][:payload.top_k]
+        # When a user explicitly selects a document, prefer its best available
+        # passages even if a generic prompt such as "summarize this document"
+        # has a low semantic score. The generator still receives only this
+        # document's content and must not invent facts.
+        if payload.document_id:
+            rows = rows[:payload.top_k]
+        else:
+            rows = [
+                row for row in rows
+                if (1.0 - float(row[2])) >= settings.NVIDIA_MIN_RETRIEVAL_SIMILARITY
+            ][:payload.top_k]
+
+        logger.info(
+            "RAG retrieval: user=%s document_id=%s candidates=%s selected=%s best_similarity=%s",
+            current_user.id,
+            payload.document_id,
+            len(rows_query.all()) if False else "queried",
+            len(rows),
+            round(max((1.0 - float(row[2]) for row in rows), default=0.0), 4),
+        )
 
         context_parts = []
         sources = []
